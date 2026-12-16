@@ -1,0 +1,39 @@
+import type { Calibration, Point } from "../types";
+export const rad = Math.PI / 180;
+export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+export function scale(c: Calibration) {
+  return c.ends.length === 2
+    ? (dist(c.ends[0], c.ends[1]) * 100) / c.marker
+    : c.diameter / 0.04267;
+}
+export function valid(c: Calibration) {
+  return (
+    [c.x, c.y, c.height, c.distance, c.marker, c.diameter, scale(c)].every(
+      Number.isFinite,
+    ) &&
+    c.x >= 0 &&
+    c.y >= 0 &&
+    (c.quick || (c.height > 0 && c.distance > c.height)) &&
+    c.marker > 0 &&
+    c.ends.length !== 1 &&
+    scale(c) > 80 &&
+    scale(c) < 2400
+  );
+}
+export function plane(p: Point, c: Calibration) {
+  const a = c.roll * rad,
+    x = p.x - c.x,
+    y = c.y - p.y,
+    s = scale(c);
+  if (c.quick) return { x: (c.sign * x) / s, y: y / s };
+  const v = (x * Math.sin(a) + y * Math.cos(a)) / s;
+  const sin = c.height / c.distance,
+    cos = Math.sqrt(1 - sin * sin);
+  const z = v / (cos + (v * sin * 100) / c.distance);
+  return {
+    x:
+      ((c.sign * (x * Math.cos(a) - y * Math.sin(a))) / s) *
+      (1 - (z * sin * 100) / c.distance),
+    y: z,
+  };
+}
