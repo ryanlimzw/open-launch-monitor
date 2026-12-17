@@ -503,6 +503,35 @@ export default function App() {
                   {m.dropped} · light {s.light.toFixed(0)} · changed{" "}
                   {(100 * s.shake).toFixed(1)}%
                 </p>
+
+
+                {/* Ball detection diagnostics */}
+                {s.diagnostics && (
+                  <div className="mt-4">
+                    <h3>Ball Detection Diagnostics</h3>
+
+                    <p>
+                      Ball candidate:{" "}
+                      {s.diagnostics.candidateFound ? "FOUND" : "NOT FOUND"}
+                    </p>
+
+                    <p>
+                      Camera stable:{" "}
+                      {s.diagnostics.stable ? "YES" : "NO"}
+                    </p>
+
+                    <p>
+                      Consecutive detections:{" "}
+                      {s.diagnostics.consecutiveDetections} / 5
+                    </p>
+
+                    <p>
+                      Circularity score:{" "}
+                      {s.diagnostics.candidateScore} / 16
+                    </p>
+                  </div>
+                )}
+
                 <pre>
                   {demo
                     ? "Synthetic · 60 Hz media clock"

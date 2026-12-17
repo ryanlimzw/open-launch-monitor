@@ -104,6 +104,12 @@ export class Detector {
       const { ball, hint } = locate(f, c);
       s.guidance = hint;
       s.diameter = ball?.diameter ?? 0;
+      s.diagnostics = {
+        candidateFound: !!ball,
+        stable: s.stable,
+        consecutiveDetections: this.locked,
+        candidateScore: ball?.score ?? 0,
+        };
       if (c.quick && c.x < 0) {
         if (!ball || !s.stable) {
           this.locked = 0;
@@ -112,8 +118,8 @@ export class Detector {
         }
         if (
           !this.lock ||
-          Math.hypot(ball.x - this.lock.x, ball.y - this.lock.y) > 2 ||
-          Math.abs(ball.diameter - this.lock.diameter) > 2
+          Math.hypot(ball.x - this.lock.x, ball.y - this.lock.y) > 4 ||
+          Math.abs(ball.diameter - this.lock.diameter) > 4
         ) {
           this.lock = ball;
           this.locked = 0;

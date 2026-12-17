@@ -58,6 +58,12 @@ export type Status = {
   impact: number | null;
   shake: number;
   diameter: number;
+  diagnostics?: {
+  candidateFound: boolean;
+  stable: boolean;
+  consecutiveDetections: number;
+  candidateScore: number;
+  };
 };
 export const blank: Status = {
   holdMs: 0,

@@ -63,7 +63,7 @@ export function locate(f: Frame, c: Calibration) {
         )
           score++;
       }
-      if (score < (wide ? 14 : 12)) continue;
+      if (score < (wide ? 10 : 9)) continue;
       const hit = { x: cx, y, diameter: d, score };
       const old = hits.findIndex(
         (k) => Math.hypot(k.x - cx, k.y - y) < Math.max(k.diameter, d) * 0.7,
