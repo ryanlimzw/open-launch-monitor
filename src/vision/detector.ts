@@ -95,8 +95,11 @@ export class Detector {
     if (t > this.buffer[0].t)
       s.fps = (1000 * (this.buffer.length - 1)) / (t - this.buffer[0].t);
     if (s.phase === "waiting") {
-      this.still = s.shake < 0.055 ? this.still + 1 : 0;
-      s.stable = this.still >= 12;
+      // Quick-scan (before ball locked) uses looser stability so a phone on a
+      // table or slightly uneven surface can still pass.
+      const quickScan = c.quick && c.x < 0;
+      this.still = s.shake < (quickScan ? 0.08 : 0.055) ? this.still + 1 : 0;
+      s.stable = this.still >= (quickScan ? 8 : 12);
       for (let i = 0; i < g.length; i++)
         this.bg[i] = this.bg[i] * 0.8 + g[i] * 0.2;
       this.reference = f.pixels;
@@ -110,7 +113,7 @@ export class Detector {
         consecutiveDetections: this.locked,
         candidateScore: ball?.score ?? 0,
         };
-      if (c.quick && c.x < 0) {
+      if (quickScan) {
         if (!ball || !s.stable) {
           this.locked = 0;
           this.lock = undefined;
@@ -124,7 +127,7 @@ export class Detector {
           this.lock = ball;
           this.locked = 0;
         }
-        if (++this.locked >= 5) s.found = this.lock;
+        if (++this.locked >= 3) s.found = this.lock;
         return s;
       }
       s.present = !s.guidance;

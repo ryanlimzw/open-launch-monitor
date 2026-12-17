@@ -27,19 +27,23 @@ export function locate(f: Frame, c: Calibration) {
     r = radius(c);
   const left = Math.max(2, Math.floor(wide ? w * 0.05 : c.x - r)),
     right = Math.min(w - 2, Math.ceil(wide ? w * 0.95 : c.x + r));
-  const top = Math.max(2, Math.floor(wide ? h * 0.43 : c.y - r)),
+  const top = Math.max(2, Math.floor(wide ? h * 0.38 : c.y - r)),
     bottom = Math.min(h - 2, Math.ceil(wide ? h * 0.95 : c.y + r));
+  // Wide (quick-scan) mode uses looser thresholds to handle phone optics and varied lighting.
+  const edgeThresh = wide ? 25 : 38;
+  const rayThresh = wide ? 25 : 35;
+  const scoreMin = wide ? 8 : 9;
   const hits: { x: number; y: number; diameter: number; score: number }[] = [];
   for (let y = top; y < bottom; y += wide ? 2 : 1) {
     let start = -1;
     for (let x = left; x < right; x++) {
       const i = y * w + x;
-      if (difference(p, i, p, i - 2) < 38) continue;
-      if (difference(p, i - 1, p, i - 3) >= 38) continue;
+      if (difference(p, i, p, i - 2) < edgeThresh) continue;
+      if (difference(p, i - 1, p, i - 3) >= edgeThresh) continue;
       const a = start;
       start = x;
       const d = x - a;
-      if (a < 0 || d < (wide ? 7 : 4) || d > 100) continue;
+      if (a < 0 || d < (wide ? 6 : 4) || d > 120) continue;
       const cx = Math.round((a + x - 1) / 2),
         center = y * w + cx;
       if (
@@ -57,13 +61,13 @@ export function locate(f: Frame, c: Calibration) {
           center + Math.round(0.65 * d * u) + w * Math.round(0.65 * d * v);
         const edge = difference(p, inside, p, outside);
         if (
-          edge >= 35 &&
+          edge >= rayThresh &&
           difference(p, inside, p, center) < Math.max(48, edge * 0.65) &&
-          difference(p, outside, p, center) > 32
+          difference(p, outside, p, center) > 25
         )
           score++;
       }
-      if (score < (wide ? 10 : 9)) continue;
+      if (score < scoreMin) continue;
       const hit = { x: cx, y, diameter: d, score };
       const old = hits.findIndex(
         (k) => Math.hypot(k.x - cx, k.y - y) < Math.max(k.diameter, d) * 0.7,
@@ -74,11 +78,16 @@ export function locate(f: Frame, c: Calibration) {
         (score === hits[old].score && d > hits[old].diameter)
       )
         hits[old] = hit;
-      if (hits.length > 1) return { hint: "Keep just one ball in the box" };
+      // In narrow mode, two distinct detections mean two balls – bail immediately.
+      if (!wide && hits.length > 1) return { hint: "Keep just one ball in the box" };
     }
   }
   if (!hits.length)
     return { hint: "Place one ball against a contrasting background" };
+  // In wide mode take the best-scoring candidate; a single false-positive is filtered
+  // by the downstream 3-frame consistency check in the detector.
+  hits.sort((a, b) => b.score - a.score);
+  if (!wide && hits.length > 1) return { hint: "Keep just one ball in the box" };
   const ball = hits[0];
   if (!wide && Math.hypot(c.x - ball.x, c.y - ball.y) > ball.diameter * 0.4)
     return { hint: "Centre the ball on the mark" };

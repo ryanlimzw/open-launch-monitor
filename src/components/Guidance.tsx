@@ -91,7 +91,7 @@ export function Guidance({ m, scanning }: { m: Monitor; scanning: boolean }) {
   if (c.quick && c.x < 0)
     return (
       <div className="aim">
-        <div style={{ left: "50%", top: "69%", width: "90%", height: "52%" }} />
+        <div style={{ left: "50%", top: "66%", width: "90%", height: "57%" }} />
       </div>
     );
   const r = radius(c);
