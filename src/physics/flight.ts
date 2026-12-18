@@ -1,11 +1,9 @@
 import type { Conditions, Flight, Launch } from "../types";
 import { rad } from "../calibration/projection";
-import { ball } from "./constants";
+import { ball, dragConstant } from "./constants";
 export function flight(l: Launch, e: Conditions, adjust = 0): Flight | null {
-  const { dt, g, mass, cd, radius } = ball;
-  const k =
-    (0.5 * e.rho * Math.exp(-e.elevation / 8500) * cd * Math.PI * radius ** 2) /
-    mass;
+  const { dt, g, cd } = ball;
+  const k = dragConstant(e, cd);
   const theta = (l.angle + adjust) * rad,
     phi = (l.direction ?? 0) * rad,
     u = l.speed * Math.cos(theta);
