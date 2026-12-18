@@ -149,6 +149,41 @@ export type DTLProjection = {
   diameter: number;
   timestamp: number;
 };
+export type DTLParameters = {
+  speed: number;
+  verticalLaunchAngle: number;
+  horizontalLaunchAngle: number;
+  spinRpm: number;
+  spinAxisTilt: number;
+};
+export type DTLObservation = {
+  timestamp: number;
+  pixel: Point;
+  confidence?: number;
+  row?: number;
+};
+export type DTLCurveConfidence = {
+  score: number;
+  lateralEvidence: number;
+};
+export type DTLCovarianceBand = {
+  low: number;
+  high: number;
+  halfWidth: number;
+  sigma: number;
+};
+export type DTLSolverDiagnostics = {
+  rmse: number;
+  cost: number;
+  iterations: number;
+  starts: number;
+  trackedDuration: number;
+  estimatedTrackedDistance: number;
+  carryBand: DTLCovarianceBand;
+  curveConfidence: DTLCurveConfidence;
+  converged: boolean;
+  preApex: boolean;
+};
 export type Launch = {
   speed: number;
   angle: number;
