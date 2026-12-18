@@ -286,7 +286,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
         }
         busy.current = true;
         drops(n);
-        post({ kind: "frame", frame: f, revision: cycle.current.revision });
+        post({ kind: "frame", frame: {...f, rollingShutterMs: current.current.preferences.rollingShutterMs}, revision: cycle.current.revision });
         return true;
       }
       if (test) {
