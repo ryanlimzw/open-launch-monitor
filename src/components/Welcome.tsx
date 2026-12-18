@@ -7,10 +7,11 @@ import {
   Sun,
 } from "lucide-react";
 export function Welcome({
-  quick,
+  companion, quick,
   start,
   demo,
 }: {
+  companion: () => void;
   quick: () => void;
   start: () => void;
   demo: () => void;
@@ -29,7 +30,7 @@ export function Welcome({
             <em>ball flight.</em>
           </h1>
           <p>
-            Quick Start finds one ball and automatically saves valid shots.
+            Mount your phone on a tripod. Quick Start automatically finds the ball and saves valid shots.
             Review estimated speed, launch angle and modelled carry after every
             shot.
           </p>
@@ -37,6 +38,7 @@ export function Welcome({
             <button className="primary" onClick={quick}>
               Quick Start <ArrowRight size={19} />
             </button>
+            <button onClick={companion}>Companion</button>
             <button onClick={start}>Manual setup</button>
             <button onClick={demo}>
               <Play size={16} /> Try demo
@@ -72,7 +74,7 @@ export function Welcome({
         </section>
       </div>
       <footer>
-        <ShieldCheck size={18} /> Local processing only · Experimental estimates
+        <ShieldCheck size={18} /> On-device detection · Experimental estimates
         · Camera requires HTTPS or localhost
       </footer>
     </>

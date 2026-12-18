@@ -182,8 +182,8 @@ describe("hands-free practice", () => {
     const d = new Detector(c),
       f = synthetic(-30, 0);
     const sample = (t: number) => d.process({ ...f, t }).holdMs;
-    for (let t = 0; t <= 3000; t += 100) expect(sample(t)).toBeLessThan(2000);
-    expect(sample(3100)).toBe(2000);
+    for (let t = 0; t < 2000; t += 100) expect(sample(t)).toBeLessThan(2000);
+    expect(sample(2000)).toBe(2000);
     expect(sample(3500)).toBe(0);
     expect(sample(3600)).toBe(100);
     const shifted = synthetic(-30, 3700);
@@ -230,7 +230,7 @@ describe("worker response order", () => {
     expect(d.s.phase).toBe("result");
     expect(measure(d.s, c).launch).not.toBeNull();
   });
-  it("distinguishes a refused arm from actual image movement, and drops replies after reset", () => {
+  it("refuses an empty arm, does not impose a stability gate, and drops replies after reset", () => {
     const d = new Detector(c),
       cycle = new FrameCycle();
     d.arm(c);
@@ -246,7 +246,7 @@ describe("worker response order", () => {
         pixels: new Uint8ClampedArray(frame.pixels.length),
       }),
     };
-    expect(cycle.receive(moved)?.phase).toBe("moved");
+    expect(cycle.receive(moved)?.phase).not.toBe("moved");
     cycle.advance();
     expect(cycle.receive(moved)).toBeNull();
   });
@@ -325,7 +325,8 @@ describe("quick start", () => {
     expect(find.s.found?.x).toBeCloseTo(150, -1);
     const d = new Detector({ ...cfg, ...find.s.found });
     for (let i = 0; i <= 35; i++) d.process({ ...f, t: i * 100 });
-    expect(d.s.holdMs).toBe(2000);
+    expect(d.s.present).toBe(true);
+    expect(d.s.readyToArm).toBe(true);
     d.arm(d.c);
     for (let i = -6; i <= 21; i++) d.process(sample(i, 4000 + (i * 1000) / 60));
     expect(measure(d.s, d.c).launch?.direction).toBeNull();

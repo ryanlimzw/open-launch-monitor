@@ -20,15 +20,15 @@ export function Guide({ done }: { done: (hide: boolean) => void }) {
     : [
         [
           "Position your phone",
-          "Mount it facing the golfer across the target line, outside the swing and ball path. Keep the lens level and use bright light.",
+          "Mount it facing the golfer across the target line, outside the swing and ball path. For a high tripod, aim down at the ball near the preview centre and apply lens height and horizontal ground distance once. Use landscape and bright light.",
         ],
         [
           "Frame one ball",
-          "Use any ball with good contrast. Tap its centre, enter your actual distance and leave space downrange. A low tripod can help. The reference range of 1.3–2 m (4 ft 3 in–6 ft 7 in) only applies if safely clear of the club and ball. Move farther away if needed.",
+          "Quick Start searches the full camera frame automatically. Keep one whole ball visible with clear contrast and leave space downrange. No tapping or fixed minimum distance is required. Keep the tripod outside the club and ball path.",
         ],
         [
           "Green border. Ping. Ready.",
-          "Arm once the ball is centred. Wait for the green border and Armed label before hitting. Hands-free practice re-arms after two still seconds.",
+          "Wait for the automatically selected ball guide and Armed label before hitting. Hands-free practice reacquires the next ball anywhere in frame. Camera steadiness is not a software gate; tripod placement is required.",
         ],
       ];
   return (

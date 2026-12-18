@@ -1,9 +1,18 @@
 export type Point = { x: number; y: number };
+export type NormalizedBox = {x:number;y:number;w:number;h:number};
 export type Calibration = Point & {
+  searchBox?: NormalizedBox | null;
   height: number;
   distance: number;
   hand: string;
   quick?: boolean;
+  view?: "level" | "elevated";
+  groundDistance?: number;
+  mountConfirmed?: boolean;
+  elevatedOrigin?: Point & { diameter:number };
+  manualAddress?: boolean;
+  addressConfirmed?: boolean;
+  search?: Point; // User-selected search centre; never a confirmed detection.
   sign: number;
   roll: number;
   target: number;
@@ -44,6 +53,18 @@ export type Frame = {
   audio: number;
 };
 export type Status = {
+  ballMoving?: boolean;
+  readyToArm?: boolean;
+  detectorMode?: "search"|"track"|"lost";
+  detectorMs?: number;
+  fullSearches?: number;
+  localUpdates?: number;
+  addressTrack?: (Point & { t:number; diameter:number })[];
+  addressBall?: Point & { t:number; diameter:number };
+  placementChange?: { from: Point; to: Point; t:number };
+  liveFrames?: number;
+  detectionScans?: number;
+  lastFrameTime?: number;
   guidance?: string;
   clubSpeed?: number | null;
   found?: Point & { diameter: number };
@@ -129,6 +150,6 @@ export type Shot = {
 };
 export type Message =
   | { kind: "frame"; frame: Frame; revision: number }
-  | { kind: "setup" | "arm"; c: Calibration };
+  | { kind: "setup" | "arm" | "address"; c: Calibration; revision?:number };
 
-export type FrameReply = { revision: number; status: Status };
+export type FrameReply = { kind?:"frame"|"arm"; accepted?:boolean; revision: number; status: Status };

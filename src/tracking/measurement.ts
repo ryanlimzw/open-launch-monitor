@@ -1,3 +1,4 @@
+import { mountGeometry } from "../calibration/mount";
 import { plane, rad, valid, scale } from "../calibration/projection";
 import { smooth } from "./graph";
 import type { Calibration, Status, Launch } from "../types";
@@ -46,6 +47,11 @@ export function measure(
     confidence: 0,
     warnings: ["Insufficient visual data"],
   };
+  if(c.view==="elevated") {
+    const g=mountGeometry(c);
+    if(!c.mountConfirmed||!g.valid)return {...fail,warnings:["Confirm camera height and horizontal ground distance before calculating estimates."]};
+    if(g.pitch>=65)return {...fail,warnings:["View too steep: ball tracking is available, but vertical launch and flight metrics cannot be recovered reliably from this single camera."]};
+  }
   if (
     !valid(c) ||
     raw.filter((p) => !p.manual).length < 3 ||
@@ -99,7 +105,7 @@ export function measure(
             0.13 * (c.ends.length === 2 ? 1 : 0.72) +
             0.12 * Math.min(1, s.fps / 60) +
             0.12 * (1 - blur) +
-            0.08 * Math.max(0, 1 - s.shake * 10) +
+            0.08 * quality +
             0.08 * quality +
             (s.audio !== null ? 0.03 : 0)),
       ),
@@ -171,7 +177,6 @@ export function measure(
     blur > 0.5 ||
     quality < 0.53 ||
     continuity < 0.45 ||
-    s.shake > 0.12 ||
     s.fps < 15 ||
     launch.speed > 105 ||
     forward <= 0 ||
@@ -186,14 +191,16 @@ export function measure(
     warnings.push(
       "Face-on projection only. Direction and offline distance unavailable.",
     );
+  if (c.manualAddress) warnings.push("Ball centre and diameter supplied by the user. Scale and speed depend on circle alignment; ball identity was not automatically verified.");
   if (s.fps < 50) warnings.push("Low frame rate limits tracking.");
-  if (c.quick)
+  if(c.view==="elevated") warnings.push("Elevated-view calibrated estimate assumes a camera aimed at the ball and motion confined to the target's vertical plane. Depth motion, lens distortion and setup errors are unresolved.");
+  if (c.quick && c.view!=="elevated")
     warnings.push(
       "Quick Start assumes a level face-on view and standard ball size. Speed and angle are approximate.",
     );
   return {
     launch,
-    confidence: c.quick ? Math.min(80, confidence) : confidence,
+    confidence: c.view==="elevated" ? Math.min(70,confidence) : c.quick ? Math.min(80, confidence) : confidence,
     warnings,
   };
 }

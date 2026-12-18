@@ -1,3 +1,6 @@
+import type { MountSettings } from "../settings/usePreferences";
+import { DEFAULT_PREFERENCES, type MonitorPreferences } from "../settings/preferences";
+import { ELEVATED_DEFAULTS, canCaptureBall } from "../calibration/mount";
 import { useEffect, useRef, useState } from "react";
 import { capture, microphone, open } from "./capture";
 import {
@@ -19,7 +22,7 @@ export type Stage =
   | "armed"
   | "tracking"
   | "result";
-export function useMonitor() {
+export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mount?:MountSettings) {
   const video = useRef<HTMLVideoElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
   const [stage, go] = useState<Stage>("welcome"),
@@ -35,6 +38,11 @@ export function useMonitor() {
     [audio, sound] = useState(false);
   const [continuous, setContinuous] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [paused,setPaused] = useState(false);
+  const [armPending,setArmPending]=useState(false);
+  const [stalled,setStalled]=useState(false);
+  const restartFrames=useRef<(()=>void)|null>(null);
+  const lastAdvance=useRef(performance.now()),lastMediaTime=useRef(-Infinity),recoveryAttempted=useRef(false);
   const mic = useRef<Awaited<ReturnType<typeof microphone>> | null>(null);
   const cycle = useRef(new FrameCycle());
   const worker = useRef<Worker | null>(null),
@@ -43,19 +51,23 @@ export function useMonitor() {
   const cancel = useRef(() => {}),
     seq = useRef(0),
     frame = useRef(-30),
-    current = useRef({ stage, c, scene, size, continuous, waiting });
-  current.current = { stage, c, scene, size, continuous, waiting };
+    current = useRef({ stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending });
+  current.current = { stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending };
   function post(msg: Message) {
     if (msg.kind !== "frame") cycle.current.advance();
     worker.current?.postMessage(
-      msg,
+      msg.kind === "frame" ? msg : {...msg,revision:cycle.current.revision},
       msg.kind === "frame" ? [msg.frame.pixels.buffer as ArrayBuffer] : [],
     );
   }
   function stop() {
     seq.current++;
+    restartFrames.current=null;
+    current.current.armPending=false;setArmPending(false);
+    setStalled(false);
     setContinuous(false);
     setWaiting(false);
+    setPaused(false);
     cancel.current();
     worker.current?.terminate();
     worker.current = null;
@@ -119,6 +131,9 @@ export function useMonitor() {
     }
   }
   function reset(next: Stage, cfg = c) {
+    current.current.c=cfg;current.current.stage=next;current.current.waiting=false;
+    current.current.armPending=false;setArmPending(false);
+    if(next!=="ready")current.current.continuous=false;
     setWaiting(false);
     if (next !== "ready") setContinuous(false);
     frame.current = -30;
@@ -135,99 +150,120 @@ export function useMonitor() {
     go(test ? "calibrate" : "camera");
     info({});
     list([]);
+    lastAdvance.current=performance.now();lastMediaTime.current=-Infinity;recoveryAttempted.current=false;
     let dims = [800, 450];
     try {
-      const w = new Worker(
-        new URL("../workers/vision.worker.ts", import.meta.url),
-        { type: "module" },
-      );
-      worker.current = w;
-      w.onerror = () =>
-        fail("Frame processing failed. Reload in a current browser.");
-      w.onmessage = ({ data: reply }: MessageEvent<FrameReply>) => {
-        if (token !== seq.current) return;
-        busy.current = false;
-        const data = cycle.current.receive(reply);
-        if (!data) return;
-        const phase = current.current.stage;
-        if (phase === "result") return;
-        status(data);
-        if (
-          phase === "ready" &&
-          current.current.c.quick &&
-          current.current.c.x < 0 &&
-          data.found
-        ) {
-          const { x, y, diameter } = data.found;
-          reset("ready", {
-            ...current.current.c,
-            x,
-            y,
-            diameter,
-            sign: x > dims[0] / 2 ? -1 : 1,
-          });
-          setWaiting(true);
-          return;
-        }
-        // Enqueue arm before another waiting frame can enter the worker.
-        if (
-          phase === "ready" &&
-          current.current.continuous &&
-          current.current.waiting &&
-          data.phase === "waiting" &&
-          data.holdMs >= 2000 &&
-          !document.hidden
-        ) {
-          arm();
-          return;
-        }
-        if (phase === "armed" || phase === "tracking") {
-          if (data.phase === "waiting") {
-            // Readiness changed just before the worker received the arm request.
-            // Keep calibration and let the existing pre-shot check settle.
-            frame.current = -30;
-            setWaiting(current.current.continuous);
-            go("ready");
-          } else if (data.phase === "moved") {
-            if (current.current.c.quick) {
-              reset("ready", {
-                ...initial,
-                quick: true,
-                height: 0,
-                distance: 0,
-              });
-              setWaiting(true);
-              return;
-            }
-            reset("calibrate", current.current.c);
-            warn("Movement detected. Check the camera and recalibrate.");
-          } else {
-            if (
-              data.phase === "result" &&
-              !test &&
-              video.current &&
-              canvas.current
-            ) {
-              const cv = canvas.current;
-              cv.width = dims[0];
-              cv.height = dims[1];
-              cv.getContext("2d")!.drawImage(
-                video.current,
-                0,
-                0,
-                cv.width,
-                cv.height,
-              );
-            }
-            go(data.phase);
+      function installWorker() {
+        worker.current?.terminate();busy.current=false;
+        const w = new Worker(
+          new URL("../workers/vision.worker.ts", import.meta.url),
+          { type: "module" },
+        );
+        worker.current = w;
+        w.onerror = () => {if(worker.current===w&&token===seq.current)fail("Frame processing failed. Restart the monitor.");};
+        w.onmessage = ({ data: reply }: MessageEvent<FrameReply>) => {
+          if (token !== seq.current || worker.current!==w) return;
+          if(reply.kind!=="arm")busy.current = false;
+          const data = cycle.current.receive(reply);
+          if (!data || current.current.paused) return;
+          if(reply.kind==="arm") {
+            current.current.armPending=false;setArmPending(false);
+            status(previous=>({...previous,...data}));
+            if(reply.accepted) {current.current.stage="armed";go("armed");}
+            else {current.current.stage="ready";go("ready");setWaiting(current.current.continuous);}
+            return;
           }
-        }
-      };
+          let phase = current.current.stage;
+          if (phase === "result") return;
+          if(current.current.armPending&&data.phase==="armed") {
+            current.current.armPending=false;setArmPending(false);
+            current.current.stage="armed";go("armed");phase="armed";
+          }
+          if(data.lastFrameTime!==undefined&&data.lastFrameTime>lastMediaTime.current) {
+            lastMediaTime.current=data.lastFrameTime;lastAdvance.current=performance.now();
+            recoveryAttempted.current=false;setStalled(false);
+          }
+          status(data);
+          if (
+            (phase === "ready" || (phase === "armed" && data.phase === "waiting")) &&
+            current.current.c.quick &&
+            data.found
+          ) {
+            const { x, y, diameter } = data.found;
+            const cfg={
+              ...current.current.c,x,y,diameter,search:undefined,
+              elevatedOrigin:current.current.c.view==="elevated"&&current.current.c.mountConfirmed
+                ?current.current.c.elevatedOrigin??{x,y,diameter}:undefined,
+              sign:current.current.c.x<0?(x>dims[0]/2?-1:1):current.current.c.sign,
+            };
+            current.current.c=cfg;cal(cfg);
+            post({kind:"address",c:cfg});
+            current.current.stage="ready";go("ready");
+            setWaiting(current.current.continuous);
+            // A repositioned armed ball needs one fresh address baseline first.
+            if(phase==="armed")return;
+          }
+          // Enqueue arm before another waiting frame can enter the worker.
+          if (
+            phase === "ready" &&
+            !current.current.armPending &&
+            data.phase === "waiting" &&
+            data.present &&
+            data.readyToArm &&
+            !document.hidden
+          ) {
+            arm();
+            return;
+          }
+          if (phase === "armed" || phase === "tracking") {
+            if (data.phase === "waiting") {
+              // Readiness changed just before the worker received the arm request.
+              // Keep calibration and let the existing pre-shot check settle.
+              frame.current = -30;
+              setWaiting(current.current.continuous);
+              go("ready");
+            } else if (data.phase === "moved") {
+              if (current.current.c.quick) {
+                reset("ready", {
+                  ...initial,
+                  ...current.current.c,
+                  x: -1, y: -1, diameter: 0, elevatedOrigin:undefined, quick: true,
+                });
+                setWaiting(current.current.continuous);
+                return;
+              }
+              reset("calibrate", current.current.c);
+              warn("Movement detected. Check the camera and recalibrate.");
+            } else {
+              if (
+                data.phase === "result" &&
+                !test &&
+                !current.current.continuous &&
+                video.current &&
+                canvas.current
+              ) {
+                const cv = canvas.current;
+                cv.width = dims[0];
+                cv.height = dims[1];
+                cv.getContext("2d")!.drawImage(
+                  video.current,
+                  0,
+                  0,
+                  cv.width,
+                  cv.height,
+                );
+              }
+              go(data.phase);
+            }
+          }
+        };
+      }
+      installWorker();
       function send(f: Frame, n: number) {
         if (
           token !== seq.current ||
           busy.current ||
-          current.current.stage === "result"
+          (current.current.stage === "result" || current.current.paused)
         )
           return false;
         if (f.w !== dims[0] || f.h !== dims[1]) {
@@ -238,11 +274,10 @@ export function useMonitor() {
             if (current.current.c.quick) {
               reset("ready", {
                 ...initial,
-                quick: true,
-                height: 0,
-                distance: 0,
+                ...current.current.c,
+                x: -1, y: -1, diameter: 0, elevatedOrigin:undefined, quick: true,
               });
-              setWaiting(true);
+              setWaiting(current.current.continuous);
               return false;
             }
             reset("calibrate", initial);
@@ -263,7 +298,7 @@ export function useMonitor() {
         const ctx = cv.getContext("2d")!;
         let t = 0;
         const timer = setInterval(() => {
-          if (busy.current || current.current.stage === "result") return;
+          if (busy.current || current.current.stage === "result" || current.current.paused) return;
           const { stage, c, scene } = current.current;
           const f = synthetic(
             ["armed", "tracking"].includes(stage) ? frame.current++ : -30,
@@ -279,6 +314,10 @@ export function useMonitor() {
           send(f, 0);
         }, 1000 / 60);
         cancel.current = () => clearInterval(timer);
+        restartFrames.current=()=>{
+          installWorker();reset(current.current.stage==="calibrate"?"calibrate":"ready",current.current.c);
+          status(blank);drops(0);
+        };
         return;
       }
       const media = await open(id);
@@ -312,16 +351,29 @@ export function useMonitor() {
           ? stored.c
           : initial;
       if (quick) {
-        reset("ready", { ...initial, quick: true, height: 0, distance: 0 });
-        setContinuous(true);
-        setWaiting(true);
+        const storedMount=current.current.mount??await get("mount").catch(()=>undefined);
+        if(token!==seq.current)return;
+        reset("ready", { ...initial, quick: true, distance: 0, ...ELEVATED_DEFAULTS,
+          ...(storedMount&&["level","elevated"].includes(storedMount.view)?storedMount:{}), searchBox:current.current.preferences.searchBox, elevatedOrigin:undefined });
+        setContinuous(current.current.preferences.handsFree);
+        setWaiting(current.current.preferences.handsFree);
       } else reset("camera", cfg);
-      cancel.current = capture(
-        v,
-        send,
-        () => mic.current?.age() ?? Infinity,
-        () => !busy.current && current.current.stage !== "result",
+      const beginCapture=()=>capture(
+        v,send,()=>mic.current?.age()??Infinity,
+        ()=>!busy.current&&current.current.stage!=="result"&&!current.current.paused,
       );
+      cancel.current=beginCapture();
+      restartFrames.current=()=> {
+        cancel.current();installWorker();
+        const cfg=current.current.c.quick
+          ? {...current.current.c,x:-1,y:-1,diameter:0,elevatedOrigin:undefined}
+          : current.current.c;
+        const next=["camera","calibrate"].includes(current.current.stage)?current.current.stage as Stage:"ready";
+        reset(next,cfg);drops(0);
+        void v.play().catch(()=>fail("Camera playback could not resume. Restart camera setup."));
+        cancel.current=beginCapture();
+      };
+
     } catch (e) {
       if (token === seq.current)
         fail(
@@ -362,18 +414,48 @@ export function useMonitor() {
   }
   function nextBall(cfg = c) {
     reset("ready", cfg);
-    setWaiting(true);
+    setWaiting(current.current.continuous);
   }
   function arm() {
+    if(current.current.paused || current.current.stage!=="ready" || !canCaptureBall(current.current.c))return;
     setWaiting(false);
     frame.current = -20;
+    if(current.current.armPending)return;
+    current.current.armPending=true;current.current.waiting=false;setArmPending(true);
     post({ kind: "arm", c: current.current.c });
-    go("armed");
   }
+  function pause() {
+    current.current.paused=true;setPaused(true);
+    if(current.current.stage==="armed")reset("ready",current.current.c);
+  }
+  function refresh() {
+    lastAdvance.current=performance.now();lastMediaTime.current=-Infinity;
+    recoveryAttempted.current=false;setStalled(false);
+    restartFrames.current?.();
+    if(current.current.stage==="ready")setWaiting(current.current.continuous);
+  }
+  function resume() {
+    if(!current.current.paused)return;
+    current.current.paused=false;setPaused(false);
+    refresh();
+  }
+  useEffect(()=> {
+    const timer=setInterval(()=> {
+      if(current.current.paused||["welcome","result"].includes(current.current.stage)||(!stream.current&&!demo))return;
+      if(performance.now()-lastAdvance.current<2000)return;
+      setStalled(true);
+      if(!recoveryAttempted.current&&restartFrames.current) {
+        recoveryAttempted.current=true;restartFrames.current();
+        if(current.current.stage==="ready")setWaiting(current.current.continuous);
+      }
+    },500);
+    return ()=>clearInterval(timer);
+  },[demo]);
   return {
+    paused,pause,resume,refresh,stalled,armPending,
     continuous,
     setContinuous,
-    waiting,
+    waiting: waiting && continuous,
     nextBall,
     seq,
     video,

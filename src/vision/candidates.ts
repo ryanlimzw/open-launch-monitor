@@ -37,11 +37,11 @@ export function candidates(
   const d = scale(c) * 0.04267,
     m = new Uint8Array(g.length),
     clean = m.slice();
-  const from = Math.max(
+  const from = c.quick ? 2 : Math.max(
       2,
       Math.floor(c.x - (c.sign === 1 ? d : (w * c.roi) / 100)),
     ),
-    to = Math.min(
+    to = c.quick ? w - 2 : Math.min(
       w - 2,
       Math.ceil(c.x + (c.sign === 1 ? (w * c.roi) / 100 : d)),
     );
@@ -53,8 +53,8 @@ export function candidates(
         Math.tan(c.roll * rad) * (x - c.x);
     const r = d * 2 + Math.max(0, dx) * 1.45;
     for (
-      let y = Math.max(2, Math.floor(cy - r));
-      y < Math.min(h - 2, cy + r);
+      let y = c.quick ? 2 : Math.max(2, Math.floor(cy - r));
+      y < (c.quick ? h - 2 : Math.min(h - 2, cy + r));
       y++
     ) {
       const k = y * w + x;

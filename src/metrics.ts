@@ -1,5 +1,8 @@
 import type { Shot } from "./types";
-export function derived(s?: Shot | null) {
+export type ShotMetrics = Pick<Shot,"launch"|"flight"|"edited"> & {
+  status: Pick<Shot["status"],"clubSpeed"|"fps">
+};
+export function derived(s?: ShotMetrics | null) {
   const total = s?.flight ? s.flight.carry + s.flight.roll : null;
   const v = s?.status.clubSpeed;
   const club = s?.launch && v && !s.edited && s.status.fps >= 45 ? v : null;

@@ -1,3 +1,10 @@
+import { Companion } from "./components/Companion";
+import { SearchRegion } from "./components/SearchRegion";
+import { DEFAULT_SEARCH_BOX } from "./vision/region";
+import { SettingsPage } from "./components/SettingsPage";
+import { usePreferences } from "./settings/usePreferences";
+import { hasMountCalibration } from "./calibration/mount";
+import { PhotoCheck } from "./components/PhotoCheck";
 import { Guide } from "./components/Guide";
 import { ClubPicker } from "./components/ClubPicker";
 import { Guidance, unlockSound } from "./components/Guidance";
@@ -10,12 +17,13 @@ import { Controls, Environment, Num } from "./components/Controls";
 import { Overlay } from "./components/Overlay";
 import { Results, History } from "./components/Results";
 import { FlightView } from "./components/FlightView";
-import { ambient, type Shot, type Point } from "./types";
+import { ambient, type Shot, type Point, type NormalizedBox } from "./types";
 import { measure } from "./tracking/measurement";
 import { flight } from "./physics/flight";
 import { save, all, clear, get, set } from "./storage/database";
 export default function App() {
-  const m = useMonitor(),
+  const preferences = usePreferences();
+  const m = useMonitor(preferences.values,preferences.mount),
     { stage, c, cal, s, demo } = m,
     [w, h] = m.size;
   const [favorite, feature] = useState("Launch angle"),
@@ -26,13 +34,15 @@ export default function App() {
     [metric, units] = useState(false),
     [club, pick] = useState("Driver"),
     [env, weather] = useState(ambient);
-  const [debug, inspect] = useState(false),
-    [marker, mark] = useState(false),
+  const debug=preferences.values.diagnostics;
+  const inspect=(diagnostics:boolean)=>preferences.update({diagnostics});
+  const [marker, mark] = useState(false),
     [shot, review] = useState<Shot | null>(null),
     [mode, edit] = useState(""),
     [replay, play] = useState(0);
   const [history, rows] = useState<Shot[]>([]),
     [session, name] = useState(new Date().toISOString());
+  const [regionEditing,setRegionEditing]=useState(false);
   const [last, remember] = useState<Shot | null>(null);
   const [saving, lock] = useState(false);
   const storageError = () =>
@@ -65,6 +75,7 @@ export default function App() {
   }
   useEffect(() => {
     if (stage === "welcome" || stage === "calibrate") {
+      setRegionEditing(false);
       scan(false);
       remember(null);
       review(null);
@@ -73,8 +84,19 @@ export default function App() {
       play(0);
     }
   }, [stage]);
+  function openSettings() {
+    if(stage==="tracking"||stage==="result"||saving)return;
+    setRegionEditing(false);m.pause();page("settings");
+  }
+  function resumeMonitor() {setRegionEditing(false);page("monitor");m.resume();}
+  function applySearchBox(box:NormalizedBox|null) {
+    m.pause();
+    preferences.update({searchBox:box,handsFree:true});m.setContinuous(true);
+    m.reset("ready",{...c,quick:true,searchBox:box,x:-1,y:-1,diameter:0,elevatedOrigin:undefined});
+    setRegionEditing(false);m.resume();
+  }
   function navigate(next: string) {
-    m.home();
+    setRegionEditing(false);m.home();
     page(next);
     review(null);
     edit("");
@@ -194,11 +216,11 @@ export default function App() {
       navigate("monitor");
     else if (automatic) {
       remember(shot);
-      m.nextBall();
+      m.nextBall(c);
     } else {
       scan(false);
       remember(accept ? shot : null);
-      m.reset("ready");
+      m.reset("ready", c);
     }
   }
   async function remove() {
@@ -209,13 +231,13 @@ export default function App() {
     )
       return;
     try {
+      await preferences.flush();
       await clear();
       rows([]);
       weather(ambient);
       units(false);
       name(new Date().toISOString());
       pick("Driver");
-      inspect(false);
       navigate("monitor");
       location.reload();
     } catch {
@@ -254,28 +276,30 @@ export default function App() {
                 </button>
               ))}
             </div>
+            <button aria-label="Monitor" aria-current={tab==="monitor"?"page":undefined} onClick={resumeMonitor}>Monitor</button>
             <button aria-label="History" onClick={() => navigate("history")}>
               <Clock size={18} />
               <span>History</span>
             </button>
-            <button aria-label="Settings" onClick={() => navigate("settings")}>
-              <Settings size={19} />
+            <button title={stage==="tracking"||stage==="result"?"Finish the shot before changing settings":"Settings"} aria-label="Settings" aria-current={tab==="settings"?"page":undefined} disabled={stage==="tracking"||stage==="result"||saving} onClick={openSettings}>
+              <Settings size={19} /><span>Settings</span>
             </button>
           </nav>
         </header>
         {(active || tab !== "monitor") && (
           <div className="row mb-4">
-            <button onClick={() => navigate("monitor")}>
-              <ChevronLeft size={17} /> Home
+            <button onClick={tab==="settings"?resumeMonitor:()=>navigate("monitor")}>
+              <ChevronLeft size={17} /> {tab==="settings"?"Back to monitor":"Home"}
             </button>
             <div className="eyebrow">
-              {active ? (demo ? "Demo · " : "Live · ") + stage : tab}
+              {tab==="settings"?"Settings":active ? (demo ? "Demo · " : "Live · ") + stage : tab}
             </div>
           </div>
         )}
         {m.error && <section role="alert">{m.error}</section>}
-        {!active && tab === "monitor" && (
-          <Welcome
+        {!active && tab === "monitor" && !preferences.loaded && <p role="status">Loading saved preferences…</p>}
+        {!active && tab === "monitor" && preferences.loaded && (
+          <Welcome companion={()=>navigate("companion")}
             quick={() => {
               unlockSound();
               m.start(false, undefined, true);
@@ -302,34 +326,11 @@ export default function App() {
             }}
           />
         )}
-        {tab === "settings" && (
-          <section>
-            <button onClick={() => page("guide")}>Open setup guide</button>
-            <h2 className="mt-4">Flight conditions</h2>
-            <Environment
-              env={env}
-              on={(env) => {
-                weather(env);
-                prefs({ metric, session, env });
-              }}
-            />
-            <p>
-              Wind is relative to the target. Positive tailwind assists flight.
-              Firmness affects roll only.
-            </p>
-            <label>
-              <input
-                type="checkbox"
-                checked={debug}
-                onChange={(e) => inspect(e.target.checked)}
-              />{" "}
-              Developer diagnostics
-            </label>
-            <button className="danger" onClick={remove}>
-              Delete all local data
-            </button>
-          </section>
-        )}
+        {tab === "settings" && <SettingsPage m={m} prefs={preferences} metric={metric}
+          onMetric={v=>{units(v);prefs({metric:v,env,session});}} env={env}
+          onEnvironment={env=>{weather(env);prefs({metric,session,env});}}
+          onBack={resumeMonitor} onGuide={()=>{m.home();page("guide");}} onDelete={()=>void remove()}/>}
+        {(tab==="companion" || (active && c.quick && !demo)) && <Companion key={tab==="companion"?"viewer":"host"} host={tab!=="companion"} m={m} metric={metric} shot={shot??last} apply={applySearchBox} blocked={regionEditing||scanning||tab!=="monitor"}/>}
         {tab === "history" && (
           <History
             shots={history}
@@ -343,8 +344,18 @@ export default function App() {
             }}
           />
         )}
-        <div className={active ? "layout" : "hidden"}>
+        <div className={active && tab==="monitor" ? "layout" : "hidden"}>
           <div>
+            {c.quick&&(stage==="ready"||stage==="armed"||(stage==="result"&&m.continuous))&&<section>
+              <h2>Ball search area</h2>
+              <div className="row">
+                {!regionEditing?<button className="primary" onClick={()=>{m.pause();setRegionEditing(true);}}>Draw search box · Tap ball</button>:<button onClick={()=>{setRegionEditing(false);m.resume();}}>Cancel drawing</button>}
+                <button onClick={()=>applySearchBox(DEFAULT_SEARCH_BOX)}>Default box</button>
+                <button onClick={()=>applySearchBox(null)}>Search full frame</button>
+              </div>
+              <p>{regionEditing?"Processing is paused. Tap the ball or drag a box on the preview.":"The whole ball must fit inside the box. Drawing a box enables hands-free automatic arming. Ball movement withdraws the ready signal."}</p>
+            </section>}
+
             <div
               className="preview"
               style={{
@@ -355,14 +366,14 @@ export default function App() {
               <video
                 ref={m.video}
                 id="primary"
-                className={demo || shot ? "hidden" : "w-full h-full"}
+                className={demo || (shot && !m.continuous) ? "hidden" : "w-full h-full"}
                 muted
                 playsInline
                 autoPlay
               />
               <canvas
                 ref={m.canvas}
-                className={demo || shot ? "w-full h-full" : "hidden"}
+                className={demo || (shot && !m.continuous) ? "w-full h-full" : "hidden"}
                 width="800"
                 height="450"
               />
@@ -371,17 +382,19 @@ export default function App() {
                   {...{
                     w,
                     h,
-                    c: shot?.c ?? c,
-                    s: shot?.status ?? s,
+                    c: !m.continuous && shot ? shot.c : c,
+                    s: !m.continuous && shot ? shot.status : s,
                     debug,
                     mode: stage === "calibrate" ? "Tap" : mode,
                     onPoint: point,
-                    replay,
+                    replay: m.continuous ? 0 : replay,
                     adjust: shot?.adjust ?? 0,
                   }}
                 />
               )}
-              <Guidance m={m} scanning={scanning} />
+              <Guidance m={m} scanning={scanning} preferences={preferences.values} onSettings={openSettings} />
+              {c.quick&&!scanning&&(stage==="ready"||stage==="armed"||(stage==="result"&&m.continuous))&&<SearchRegion key={regionEditing?"draw":"view"} box={c.searchBox} editing={regionEditing} ready={stage==="armed"&&s.present&&!s.ballMoving} onCommit={applySearchBox} />}
+
             </div>
             {active && !demo && m.settings.width && (
               <p>
@@ -392,19 +405,35 @@ export default function App() {
                 · {m.settings.width} × {m.settings.height} · 60 fps requested
               </p>
             )}
-            {active && c.quick && (stage === "ready" || stage === "armed") && (
+            {active && m.stalled && <section role="alert">No new camera frames are arriving. Processing is stalled, not live. <button onClick={m.refresh}>Restart frame processing</button></section>}
+            {active && c.quick && (
+              <p role="status" aria-live="off">
+                {s.lastFrameTime===undefined?"Waiting for a fresh frame · ":"Live processing: "}{s.liveFrames ?? 0} frames · {s.detectionScans ?? 0} ball checks
+                {s.lastFrameTime !== undefined && <> · video {(s.lastFrameTime / 1000).toFixed(1)} s</>}
+                {stage === "tracking" ? " · tracking flight" : stage === "result" ? " · reviewing result" : " · " + (s.detectorMode==="track"?"locked tracking":s.detectorMode??"search")}
+                {<> · hands-free {m.continuous?"on":"off"} · arm {m.armPending?"pending worker":stage==="armed"?(s.ballMoving?"movement checking":"acknowledged"):"not armed"}</>}
+                {s.detectorMs !== undefined && <> · detector {s.detectorMs.toFixed(1)} ms · searches {s.fullSearches ?? 0} / local updates {s.localUpdates ?? 0}</>}
+              </p>
+            )}
+            {active && c.quick && (stage === "ready" || stage === "armed" || (stage === "result" && m.continuous)) && <section><h2>Tripod position</h2><p>{c.view==="elevated"?"High tripod · looking down":"Low tripod · side view"}{!hasMountCalibration(c)?" · capture available; apply position in Settings for estimated metrics":" · configured"}</p><button onClick={openSettings}>Adjust position in Settings</button></section>}
+            {active && c.quick && (stage === "ready" || stage === "armed" || (stage === "result" && m.continuous)) && (
               <section>
                 <h2>
-                  {c.x < 0
-                    ? "Finding your ball…"
+                  {!s.present
+                    ? s.diagnostics?.candidateFound ? "Ball detected · confirming position…" : "Looking for your ball…"
                     : "Target · " + (c.sign === 1 ? "Right →" : "← Left")}
                 </h2>
                 <p>
-                  {c.x < 0
-                    ? "Keep one stationary ball in the box. Leave more space on the side you’re hitting towards."
-                    : "Wait for green before hitting. Quick Start assumes a level camera and standard ball size."}
+                  {!s.present && !s.diagnostics?.candidateFound
+                    ? "Place one whole ball inside the selected search box. Mount the phone on a tripod. Detection is automatic. Enable hands-free practice for automatic arming."
+                    : "Ball position is detected automatically. Keep the phone on its tripod. Leave space in the direction of flight."}
                 </p>
-                <p>{s.guidance}</p>
+                {stage==="ready"&&s.present&&<button className="primary" disabled={!s.readyToArm||m.armPending||m.paused||m.stalled} onClick={m.arm}>Arm for swing</button>}
+                <p>{m.armPending?"Ball tracked · waiting for worker arm acknowledgement":s.guidance}</p>
+                {stage==="ready"&&s.present&&!m.continuous&&<p>Ball detected. Hands-free practice is off: tap Arm for swing, or enable hands-free in Settings.</p>}
+                {stage==="armed"&&!hasMountCalibration(c)&&<p>Armed to capture ball motion. Estimated metrics stay unavailable until phone position is configured.</p>}
+                {s.placementChange && <p role="status">Ball placement changed before swing. Address updated automatically.</p>}
+                <p>Amber: observed ball movement before impact. Green: launch guides.</p>
                 <div className="row">
                   {c.x >= 0 && (
                     <button
@@ -416,7 +445,7 @@ export default function App() {
                       Reverse target
                     </button>
                   )}
-                  <button onClick={() => m.start(false)}>Manual setup</button>
+                  
                 </div>
               </section>
             )}
@@ -490,6 +519,7 @@ export default function App() {
             {active && (
               <details open={debug}>
                 <summary>Developer diagnostics</summary>
+                <PhotoCheck />
                 <label>
                   <input
                     type="checkbox"
@@ -516,18 +546,17 @@ export default function App() {
                     </p>
 
                     <p>
-                      Camera stable:{" "}
-                      {s.diagnostics.stable ? "YES" : "NO"}
+                      Camera placement: tripod required (not checked)
                     </p>
 
                     <p>
                       Consecutive detections:{" "}
-                      {s.diagnostics.consecutiveDetections} / 5
+                      {s.diagnostics.consecutiveDetections} / 2
                     </p>
 
                     <p>
-                      Circularity score:{" "}
-                      {s.diagnostics.candidateScore} / 16
+                      Candidate / match score:{" "}
+                      {s.diagnostics.candidateScore.toFixed(1)} / 20
                     </p>
                   </div>
                 )}
@@ -559,7 +588,7 @@ export default function App() {
             )}
           </div>
           <div>
-            {active && !shot && (
+            {active && (!shot || m.continuous) && (
               <>
                 <ClubPicker {...{ m, club, pick, scanning, scan }} />
                 {!scanning && (
@@ -593,7 +622,7 @@ export default function App() {
                     {!(c.quick && c.x < 0) && (
                       <Controls {...{ m, marker, mark }} />
                     )}
-                    {["ready", "armed", "tracking"].includes(stage) &&
+                    {(["ready", "armed", "tracking"].includes(stage) || (stage === "result" && m.continuous)) &&
                       !last && <Dashboard metric={metric} />}
                   </>
                 )}

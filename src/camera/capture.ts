@@ -101,16 +101,23 @@ export function capture(
   const canvas = document.createElement("canvas"),
     ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const native = typeof video.requestVideoFrameCallback === "function";
-  let key = 0,
-    prev = -1,
-    count = 0,
-    dropped = 0;
-  function loop(now: number, meta?: VideoFrameCallbackMetadata) {
-    key = native
-      ? video.requestVideoFrameCallback(loop)
-      : requestAnimationFrame(loop);
-    const t = (meta?.mediaTime ?? video.currentTime) * 1000;
-    if (video.readyState < 2 || t <= prev || !video.videoWidth) return;
+  let nativeKey=0,rafKey=0,stopped=false,lastNative=performance.now();
+  let prev=-1,count=0,dropped=0,lastDecoded=-1,lastPresented=-1;
+  function read(now:number,meta?:VideoFrameCallbackMetadata) {
+    if(stopped)return;
+    if (video.readyState < 2 || !video.videoWidth) return;
+    // Some mobile WebKit builds keep mediaTime at zero while presentedFrames
+    // continues advancing. The frame callback itself is already a fresh-frame
+    // signal, so use its wall clock as a safe timestamp fallback.
+    if (meta?.presentedFrames !== undefined && meta.presentedFrames <= lastPresented) return;
+    if (meta?.presentedFrames !== undefined) lastPresented = meta.presentedFrames;
+    const mediaTime = (meta?.mediaTime ?? video.currentTime) * 1000;
+    if (meta && mediaTime > 0 && mediaTime <= prev) return;
+    const t = meta && mediaTime <= prev ? Math.max(prev + 1, now) : mediaTime;
+    if (t <= prev) return;
+    const decoded=video.getVideoPlaybackQuality?.().totalVideoFrames;
+    if(!meta&&decoded!==undefined&&decoded>0&&decoded===lastDecoded)return;
+    if(decoded!==undefined&&decoded>0)lastDecoded=decoded;
     if (meta && count) dropped += Math.max(0, meta.presentedFrames - count - 1);
     count = meta?.presentedFrames ?? 0;
     prev = t;
@@ -144,7 +151,23 @@ export function capture(
     )
       dropped++;
   }
-  loop(performance.now());
-  return () =>
-    native ? video.cancelVideoFrameCallback(key) : cancelAnimationFrame(key);
+  function nativeLoop(now:number,meta:VideoFrameCallbackMetadata) {
+    if(stopped)return;
+    lastNative=now;nativeKey=video.requestVideoFrameCallback(nativeLoop);read(now,meta);
+  }
+  function animationLoop(now:number) {
+    if(stopped)return;
+    rafKey=requestAnimationFrame(animationLoop);
+    // Some mobile browsers stop video callbacks after the preview is hidden.
+    // Fall back only when that callback stalls; media timestamps still deduplicate frames.
+    if(!native||now-lastNative>250)read(now);
+  }
+  if(native)nativeKey=video.requestVideoFrameCallback(nativeLoop);
+  rafKey=requestAnimationFrame(animationLoop);
+  read(performance.now());
+  return ()=> {
+    stopped=true;
+    if(native)video.cancelVideoFrameCallback(nativeKey);
+    cancelAnimationFrame(rafKey);
+  };
 }

@@ -1,3 +1,4 @@
+import { hasMountCalibration,canCaptureBall } from "../calibration/mount";
 import type { Conditions } from "../types";
 import { valid } from "../calibration/projection";
 import { scenarios } from "../vision/synthetic";
@@ -194,26 +195,28 @@ export function Controls({
           ? m.waiting
             ? "Waiting for next ball"
             : "Pre-shot check"
-          : stage === "tracking"
+          : stage === "result"
+            ? "Processing shot"
+            : stage === "tracking"
             ? "Tracking ball"
             : "Armed"}
       </h2>
       <p>
         {ready
-          ? "Keep the camera still and the ball visible."
+          ? "Use a tripod and keep the ball visible. Detection is automatic."
           : "Waiting for visual confirmation of ball flight."}
       </p>
       <div className="row my-4">
         {[
-          s.stable ? "Stable" : "Settling",
+          "Tripod required",
           s.light < 50 ? "Dim" : "Light OK",
           "Processing " + s.fps.toFixed(0) + " fps",
         ].map((v, i) => (
           <span
             className="chip"
-            key={v}
+            key={i}
             style={{
-              color: [!s.stable, s.light < 50, s.fps < 50][i] ? "#ffcd81" : "",
+              color: [false, s.light < 50, s.fps < 50][i] ? "#ffcd81" : "",
             }}
           >
             {v}
@@ -249,25 +252,25 @@ export function Controls({
           Hands-free practice
           <p>
             Save valid shots automatically. Skip uncertain results. Re-arm after
-            two seconds with the ball still in the ring.
+            ball confirmation.
           </p>
         </label>
       )}
       {m.waiting && ready && (
         <div role="status">
-          {s.holdMs > 0
-            ? "Arming in " + ((2000 - s.holdMs) / 1000).toFixed(1) + " s"
-            : "Waiting for a stationary ball"}
-          <progress className="w-full" max={2000} value={s.holdMs} />
+          {c.quick ? (s.ballMoving ? "Ball moving · waiting to settle" : s.readyToArm ? (hasMountCalibration(c) ? "Ball still for 1 second · armed" : "Ball still for 1 second · arming capture only; position needed for metrics") : "Detecting ball · hold still for 1 second") : s.holdMs > 0
+            ? "Hold still for " + ((Math.max(0, 1000 - s.holdMs)) / 1000).toFixed(1) + " s"
+            : "Looking for a ball"}
+          {!c.quick && <progress className="w-full" max={2000} value={s.holdMs} />}
         </div>
       )}
-      {ready && !m.waiting && (
+      {ready && !c.quick && !m.waiting && (
         <button
-          disabled={!s.stable || !s.present}
+          disabled={m.armPending || s.ballMoving || !s.readyToArm || !canCaptureBall(c)}
           className="primary"
           onClick={m.arm}
         >
-          Arm launch monitor
+          {m.armPending?"Arming…":"Arm launch monitor"}
         </button>
       )}
       {m.continuous && (!ready || m.waiting) ? (

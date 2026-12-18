@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 import { createContext, useContext } from "react";
 import { display } from "../units";
-import type { Shot } from "../types";
+import type { ShotMetrics } from "../metrics";
 import { derived } from "../metrics";
 export const Pin = createContext({
   favorite: "Launch angle",
@@ -11,7 +11,7 @@ export function Dashboard({
   shot,
   metric,
 }: {
-  shot?: Shot | null;
+  shot?: ShotMetrics | null;
   metric: boolean;
 }) {
   const { favorite, pin } = useContext(Pin);

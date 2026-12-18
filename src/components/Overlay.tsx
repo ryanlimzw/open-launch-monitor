@@ -33,7 +33,21 @@ export function Overlay({
     let id = 0;
     function draw(now: number) {
       ctx.clearRect(0, 0, w, h);
-      if (c.x < 0) return;
+      const trail = s.addressTrack ?? [];
+      if (!s.track.length && trail.length > 1) {
+        ctx.strokeStyle = "#ffc477";
+        ctx.lineWidth = 2 * unit;
+        for (let i=1;i<trail.length;i++) {
+          ctx.setLineDash((trail[i].t-trail[i-1].t>150 || Math.hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y)>trail[i].diameter*3) ? [5*unit,4*unit] : []);
+          ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+      if (!s.track.length && s.addressBall) {
+        ctx.strokeStyle="#ffc477";
+        ctx.beginPath();ctx.arc(s.addressBall.x,s.addressBall.y,s.addressBall.diameter/2,0,Math.PI*2);ctx.stroke();
+      }
+      if (c.x < 0 || (!s.present && !s.track.length)) return;
       ctx.lineWidth = 2 * unit;
       ctx.strokeStyle = "#c1ff69";
       ctx.fillStyle = "#c1ff69";
@@ -50,7 +64,7 @@ export function Overlay({
         fill ? ctx.fill() : ctx.stroke();
       };
       const d = Math.max(6, scale(c) * 0.04267 || s.diameter);
-      circle(c, Math.max(12 * unit, d));
+      if (!c.manualAddress) circle(c, Math.max(12 * unit, d));
       if (!s.track.length) {
         ctx.setLineDash([6 * unit, 5 * unit]);
         line(c, {

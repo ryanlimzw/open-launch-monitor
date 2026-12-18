@@ -606,3 +606,30 @@ nav .units button:first-child {
     padding: 0 5px;
   }
 }
+.settings-page fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: 18px; }
+.settings-page label { display: grid; gap: 8px; margin: 16px 0; font-size: 1rem; }
+.settings-page .setting-toggle { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.settings-page input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; }
+.settings-page input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--lime); }
+.settings-page input,.settings-page select,.settings-page button { font-size: 1rem; }
+.settings-page .row { flex-wrap: wrap; }
+nav button[aria-current="page"] { color: var(--lime); }
+.settings-page h1 { font-size: 2rem; margin: 0; }
+.settings-page input[type="number"],.settings-page select { width: 100%; min-width: 0; }
+@media (max-width: 850px) {
+  header { height: auto; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+  header nav { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+  header nav .units { display: none; }
+  header nav span { display: inline; }
+  header nav button { min-height: 46px; font-size: 14px; padding: 0 8px; }
+}
+.search-region { position: absolute; inset: 0; z-index: 5; overflow: hidden; border-radius: 16px; }
+.search-region-box { position: absolute; border: 2px solid #85cafa; box-shadow: 0 0 0 2000px #00000030; border-radius: 5px; }
+.search-region-box.editing { border-style: dashed; background: #85cafa15; }
+.search-region-box span { position: absolute; left: 4px; top: 4px; font-size: 14px; padding: 1px 5px; background: #0a1012dd; color: white; border-radius: 4px; }
+.region-help { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 8px; background: #0a1012ed; color: white; }
+.aim.roi-set { box-shadow: none; }
+.aim.roi-set > div { display: none; }
+.search-region-box.region-ready { border-color: var(--lime); }
+.search-region-box.region-ready span { color: var(--lime); }
