@@ -423,11 +423,20 @@ function startParameters(input: DTLSolverInput) {
   return starts;
 }
 
-function conservativeBand(carry: number | null): DTLCovarianceBand {
+function conservativeBand(
+  carry: number | null,
+  trackedDuration: number,
+  preApex: boolean,
+): DTLCovarianceBand {
   if (carry === null || !Number.isFinite(carry)) {
     return { low: 0, high: 0, halfWidth: 0, sigma: 0 };
   }
-  const halfWidth = Math.max(8, Math.abs(carry) * 0.35);
+  // Carry is weakly constrained until the observed track passes the apex.
+  // Make that evidence penalty explicit so uncertainty is monotonic with
+  // track duration rather than merely proportional to the fitted carry.
+  const durationFactor = clamp(2.5 / Math.max(trackedDuration, 0.25), 0.8, 3.5);
+  const apexFactor = preApex ? 1.8 : 1;
+  const halfWidth = Math.max(8, Math.abs(carry) * 0.35 * durationFactor * apexFactor);
   return { low: Math.max(0, carry - halfWidth), high: carry + halfWidth, halfWidth, sigma: halfWidth / 2 };
 }
 
@@ -489,7 +498,7 @@ export function solveDTL(input: DTLSolverInput): DTLSolverResult | null {
     starts: results.length,
     converged: best.converged && Number.isFinite(rmse) && rmse <= 20,
     carry: trajectory.carry,
-    carryBand: conservativeBand(trajectory.carry),
+    carryBand: conservativeBand(trajectory.carry, trackedDuration, preApex),
     curveConfidence: curveConfidence(evaluation, input),
     trackedDuration,
     trackedDistance,

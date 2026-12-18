@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ball } from "../physics/constants";
 import { integrateDTL } from "../physics/integrator";
-import { parameterBoundsContain, solveDTL } from "../physics/dtlSolver";
+import { parameterBoundsContain, solveDTL, weightedHuberLoss } from "../physics/dtlSolver";
 import { projectState } from "../physics/dtlProjection";
 import { ambient, type DTLCamera, type DTLObservation, type DTLParameters, type DTLState } from "../types";
 
@@ -41,7 +41,7 @@ function launchState(parameters: DTLParameters): DTLState {
 }
 
 function syntheticObservations(): DTLObservation[] {
-  const timestamps = [0, 0.04, 0.09, 0.16, 0.25, 0.37, 0.52, 0.7, 0.92, 1.15];
+  const timestamps = [0, 0.04, 0.09, 0.16, 0.25, 0.37, 0.52, 0.7, 0.92, 1.15, 1.4];
   const trajectory = integrateDTL({
     initial: launchState(truth),
     timestamps,
@@ -68,7 +68,7 @@ function syntheticObservations(): DTLObservation[] {
 describe("bounded DTL solver", () => {
   it("recovers a noisy synthetic five-parameter track through the real forward model", () => {
     const result = solveDTL({
-      observations: syntheticObservations(),
+      observations: syntheticObservations().slice(0, 10),
       camera,
       conditions: ambient,
       clubGroup: "iron",
@@ -84,5 +84,31 @@ describe("bounded DTL solver", () => {
     expect(result!.rmse).toBeLessThan(2);
     expect(result!.trackedDuration).toBeCloseTo(1.15, 8);
     expect(result!.estimatedTrackedDistance).toBeGreaterThan(35);
+  });
+
+  it("returns complete diagnostics and widens carry uncertainty for short evidence", () => {
+    const observations = syntheticObservations();
+    const short = solveDTL({ observations: observations.slice(0, 4), camera, conditions: ambient });
+    const long = solveDTL({ observations, camera, conditions: ambient });
+
+    expect(short).not.toBeNull();
+    expect(long).not.toBeNull();
+    expect(long).toMatchObject({
+      carryBand: expect.objectContaining({ low: expect.any(Number), high: expect.any(Number) }),
+      curveConfidence: expect.any(Number),
+      trackedDuration: expect.any(Number),
+      estimatedTrackedDistance: expect.any(Number),
+      rmse: expect.any(Number),
+      converged: expect.any(Boolean),
+    });
+    expect(short!.preApex).toBe(true);
+    expect(short!.carryBand.halfWidth).toBeGreaterThan(long!.carryBand.halfWidth);
+  });
+
+  it("uses confidence-aware Huber loss to limit a known pixel outlier", () => {
+    const residual = 20;
+    expect(weightedHuberLoss(residual, 1, 1, true)).toBeLessThan(
+      weightedHuberLoss(residual, 1, 1, false),
+    );
   });
 });
