@@ -1,4 +1,5 @@
 export type Point = { x: number; y: number };
+import type { CameraMode } from "./camera/mode";
 export type NormalizedBox = {x:number;y:number;w:number;h:number};
 export type Calibration = Point & {
   searchBox?: NormalizedBox | null;
@@ -132,6 +133,7 @@ export type Shot = {
   session: string;
   date: string;
   camera: string;
+  cameraMode?: CameraMode;
   w: number;
   h: number;
   player?: string;

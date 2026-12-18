@@ -5,6 +5,7 @@ import { mountGeometry } from "../calibration/mount";
 import { unlockSound,playCue,type Cue } from "../audio/cues";
 import { Environment,type Monitor } from "./Controls";
 import { PhotoCheck } from "./PhotoCheck";
+import { CAMERA_MODE_LABELS,type CameraMode } from "../camera/mode";
 export function SettingsPage({m,prefs,metric,onMetric,env,onEnvironment,onBack,onGuide,onDelete}:{
   m:Monitor;prefs:ReturnType<typeof usePreferences>;metric:boolean;onMetric:(v:boolean)=>void;
   env:Conditions;onEnvironment:(e:Conditions)=>void;onBack:()=>void;onGuide:()=>void;onDelete:()=>void;
@@ -28,6 +29,13 @@ export function SettingsPage({m,prefs,metric,onMetric,env,onEnvironment,onBack,o
     <p role="status">{prefs.error||(!prefs.loaded?"Loading preferences…":prefs.saving?"Saving…":"Preferences saved locally")}</p>
     <fieldset disabled={!prefs.loaded}>
     <div className="settings-grid">
+      <section>
+        <h2>Camera mode</h2>
+        <label>Capture view<select value={p.cameraMode} onChange={e=>prefs.update({cameraMode:e.target.value as CameraMode})}>
+          <option value="side-on">{CAMERA_MODE_LABELS["side-on"]}</option><option value="dtl">{CAMERA_MODE_LABELS.dtl}</option>
+        </select></label>
+        <p>{p.cameraMode === "dtl" ? "Portrait DTL is intended for range bays with limited lateral room." : "Side-On is the standard landscape view for open areas and home nets."}</p>
+      </section>
       <section>
         <h2>Sounds</h2>
         <label className="setting-toggle"><input type="checkbox" checked={p.detectionSound} onChange={e=>prefs.update({detectionSound:e.target.checked})}/>Ball detected · short tone</label>

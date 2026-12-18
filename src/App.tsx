@@ -111,6 +111,7 @@ export default function App() {
       date: new Date().toISOString(),
       session,
       camera: demo ? "Synthetic" : m.settings.deviceId || "Camera",
+      cameraMode: preferences.values.cameraMode,
       w,
       h,
       c,
@@ -316,7 +317,7 @@ export default function App() {
           />
         )}
         {tab === "guide" && (
-          <Guide
+          <Guide mode={preferences.values.cameraMode}
             done={(dont) => {
               hide(dont);
               void set("skip", dont).catch(storageError);

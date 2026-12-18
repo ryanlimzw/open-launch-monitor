@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ArrowRight, Scan, Volume2, Flashlight } from "lucide-react";
-export function Guide({ done }: { done: (hide: boolean) => void }) {
+import { cameraSetupCopy,type CameraMode } from "../camera/mode";
+export function Guide({ done, mode = "side-on" }: { done: (hide: boolean) => void; mode?: CameraMode }) {
   const [page, next] = useState(0);
+  const setup = cameraSetupCopy(mode);
   const cards = page
     ? [
         [
@@ -20,11 +22,11 @@ export function Guide({ done }: { done: (hide: boolean) => void }) {
     : [
         [
           "Position your phone",
-          "Mount it facing the golfer across the target line, outside the swing and ball path. For a high tripod, aim down at the ball near the preview centre and apply lens height and horizontal ground distance once. Use landscape and bright light.",
+          setup.position,
         ],
         [
           "Frame one ball",
-          "Quick Start searches the full camera frame automatically. Keep one whole ball visible with clear contrast and leave space downrange. No tapping or fixed minimum distance is required. Keep the tripod outside the club and ball path.",
+          setup.frame,
         ],
         [
           "Green border. Ping. Ready.",
@@ -35,7 +37,7 @@ export function Guide({ done }: { done: (hide: boolean) => void }) {
     <div className="layout guide">
       <section>
         <div className="eyebrow">Quick start · 0{page + 1} / 02</div>
-        <h2>{page ? "Identify your club" : "Set up your monitor"}</h2>
+        <h2>{page ? "Identify your club" : setup.title}</h2>
         <svg
           viewBox="0 0 480 260"
           role="img"
@@ -137,7 +139,7 @@ export function Guide({ done }: { done: (hide: boolean) => void }) {
         <p>
           {page
             ? "Club recognition runs on this device. No camera images are uploaded."
-            : "Select left or right hand and target direction separately during calibration."}
+            : mode === "dtl" ? "Portrait DTL shares the common setup flow; full-flight tracking and DTL solving are added in the DTL capture phase." : "Select left or right hand and target direction separately during calibration."}
         </p>
       </section>
       <div>

@@ -135,6 +135,7 @@ describe("physics and storage", () => {
       session: "test",
       date: "now",
       camera: "Synthetic",
+      cameraMode: "side-on",
       club: "Driver",
       w: 800,
       h: 450,
