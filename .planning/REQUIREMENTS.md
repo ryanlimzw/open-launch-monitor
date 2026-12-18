@@ -12,10 +12,10 @@
 
 ### Shared capture and timing
 
-- [ ] **CAP-01**: Shared capture uses actual frame presentation timestamps.
-- [ ] **CAP-02**: Processing handles variable frame intervals and dropped frames.
-- [ ] **CAP-03**: Recorded clips are processed frame-by-frame rather than through `requestAnimationFrame` alone.
-- [ ] **CAP-04**: Rolling-shutter readout duration is configurable.
+- [x] **CAP-01**: Shared capture uses actual frame presentation timestamps.
+- [x] **CAP-02**: Processing handles variable frame intervals and dropped frames.
+- [x] **CAP-03**: Recorded clips are processed frame-by-frame rather than through `requestAnimationFrame` alone.
+- [x] **CAP-04**: Rolling-shutter readout duration is configurable.
 - [x] **CAP-05**: History, persistence, aerodynamics, and results infrastructure remain reusable by both modes.
 
 ### DTL calibration

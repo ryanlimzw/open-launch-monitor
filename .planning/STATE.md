@@ -1,14 +1,16 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-18T13:39:25.232Z"
+stopped_at: Phase 1 complete, ready to plan Phase 2
+last_updated: "2026-12-18T18:42:41.815Z"
 progress:
   total_phases: 4
-  completed_phases: 0
-  total_plans: 2
-  completed_plans: 1
-  percent: 50
+  completed_phases: 1
+  total_plans: 6
+  completed_plans: 3
+  percent: 25
+current_phase_name: DTL Physics and Synthetic Solver
+current_phase: 2
 ---
 
 # State
@@ -22,14 +24,14 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - **Milestone:** Portrait DTL expansion
 - **Phase:** 1 — Camera Modes and Shared Timing
 - **Status:** In progress
-- **Current Plan:** 2 of 2
-- **Total Plans in Phase:** 2
-- **Plans Complete:** 1
-- **Progress:** 50% implementation
+- **Current Plan:** 3 of 3
+- **Total Plans in Phase:** 3
+- **Plans Complete:** 3
+- **Progress:** 100% implementation
 
 ## Roadmap
 
-- Phase 1: Camera Modes and Shared Timing — planned (2 plans, 2 waves)
+- Phase 1: Camera Modes and Shared Timing — planned (3 plans, 3 waves)
 - Phase 2: DTL Physics and Synthetic Solver — pending
 - Phase 3: Portrait DTL Calibration — pending
 - Phase 4: Predictive Tracking, Results, and Companion Path — pending
@@ -43,11 +45,14 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - AI model profile: inherit the current session model.
 - [Phase 01]: Camera mode is a closed enum with Side-On as the fallback for fresh, legacy, and invalid values.
 - [Phase 01]: Mode metadata is additive and shared Side-On measurement/flight calculations remain unchanged.
+- [Phase 01]: Presentation timestamps remain authoritative; non-increasing frames are rejected and zero/unusable mediaTime uses explicit fallback.
+- [Phase 01]: Recorded frames use direct ordered iteration and rollingShutterMs defaults to validated zero.
+- [Phase 01]: Recorded input delegates to the existing live send/worker consumer and is reset with monitor lifecycle shutdown.
 
 ## Session Continuity
 
-**Last session:** 2026-12-18T13:39:25.210Z
-**Stopped at:** Completed 01-01-PLAN.md
+**Last session:** 2026-12-18T14:06:49.035Z
+**Stopped at:** Phase 1 complete, ready to plan Phase 2
 **Resume file:** None
 
 - Existing brownfield codebase map is complete in `.planning/codebase/`.
@@ -60,3 +65,5 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 12 | 2 tasks | 12 files |
+| Phase 01 P02 | 25 | 2 tasks | 8 files |
+| Phase 01 P03 | 12 | 2 tasks | 2 files |

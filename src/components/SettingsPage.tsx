@@ -53,6 +53,14 @@ export function SettingsPage({m,prefs,metric,onMetric,env,onEnvironment,onBack,o
         <p>Automatic light follows ball searching with a short delay to prevent flicker. It is off during flight tracking. The light is off while Settings is open.</p>
       </section>
       <section>
+        <h2>Timing</h2>
+        <label>Rolling-shutter readout duration (ms)<input type="number" min="0" step="0.1" value={p.rollingShutterMs} onChange={e=>{
+          const value=Number(e.target.value);
+          if(Number.isFinite(value)&&value>=0)prefs.update({rollingShutterMs:value});
+        }}/></label>
+        <p>Leave at 0 when the camera does not report a readout duration. This setting is persisted locally and is used by timing-aware processing.</p>
+      </section>
+      <section>
         <h2>Phone position</h2>
         <label>Tripod view<select value={view} onChange={e=>{setView(e.target.value as typeof view);setPositionStatus("Position changes not applied yet.");}}>
           <option value="elevated">High tripod · camera looking down</option><option value="level">Low tripod · near-level side view</option>

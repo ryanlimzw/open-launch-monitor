@@ -12,8 +12,20 @@ import {
   type Message,
 } from "../types";
 import { FrameCycle } from "./frameCycle";
+import { processRecordedFrames } from "./recordedFrames";
 import { synthetic } from "../vision/synthetic";
 import { get, set } from "../storage/database";
+
+/** Route recorded input through the same consumer used by live capture. */
+export function processRecordedInput(
+  frames: Iterable<Frame>,
+  consume: (frame: Frame, droppedFrames: number) => boolean,
+): number {
+  return processRecordedFrames(frames, (frame) => {
+    consume(frame, 0);
+  });
+}
+
 export type Stage =
   | "welcome"
   | "camera"
@@ -51,6 +63,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
   const cancel = useRef(() => {}),
     seq = useRef(0),
     frame = useRef(-30),
+    recorded = useRef<(frames: Iterable<Frame>) => number>(() => 0),
     current = useRef({ stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending });
   current.current = { stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending };
   function post(msg: Message) {
@@ -72,6 +85,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     worker.current?.terminate();
     worker.current = null;
     busy.current = false;
+    recorded.current = () => 0;
     stream.current?.getTracks().forEach((t) => {
       t.onended = t.onmute = null;
       t.stop();
@@ -286,9 +300,10 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
         }
         busy.current = true;
         drops(n);
-        post({ kind: "frame", frame: f, revision: cycle.current.revision });
+        post({ kind: "frame", frame: {...f, rollingShutterMs: current.current.preferences.rollingShutterMs}, revision: cycle.current.revision });
         return true;
       }
+      recorded.current = (frames) => processRecordedInput(frames, send);
       if (test) {
         resize(dims);
         reset("calibrate", { ...initial, x: 150, y: 350, diameter: 15 });
@@ -434,6 +449,9 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     restartFrames.current?.();
     if(current.current.stage==="ready")setWaiting(current.current.continuous);
   }
+  function processRecorded(frames: Iterable<Frame>) {
+    return recorded.current(frames);
+  }
   function resume() {
     if(!current.current.paused)return;
     current.current.paused=false;setPaused(false);
@@ -482,5 +500,6 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     ready,
     arm,
     stream,
+    processRecorded,
   };
 }

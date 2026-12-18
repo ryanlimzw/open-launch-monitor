@@ -8,12 +8,14 @@ The roadmap uses Vertical MVP delivery. Each phase produces a usable, testable i
 **Goal:** Users can select and persist Side-On or DTL mode, and both modes flow through a shared timestamp-safe shot model without changing Side-On behavior.
 **Mode:** mvp
 **Requirements:** MODE-01, MODE-02, MODE-03, MODE-04, MODE-05, CAP-01, CAP-02, CAP-03, CAP-04, CAP-05
-**Plans:** 1/2 plans executed
+**Plans:** 3/3 plans complete
 Plans:
+- [x] 01-03-PLAN.md
+
 **Wave 1:**
 - [x] 01-01-PLAN.md — Camera mode selection, persistence, Side-On compatibility, and mode-tagged results
 **Wave 2 (blocked on Wave 1):**
-- [ ] 01-02-PLAN.md — Shared timestamp timing, recorded frames, and rolling-shutter settings
+- [x] 01-02-PLAN.md — Shared timestamp timing, recorded frames, and rolling-shutter settings
 **Success Criteria**:
 1. A user can select Side-On or DTL and the choice survives reload.
 2. Existing Side-On tests and core capture behavior pass unchanged.
@@ -24,6 +26,11 @@ Plans:
 **Goal:** DTL observations can be projected and fit against the shared aerodynamics model with bounded, uncertainty-aware results.
 **Mode:** mvp
 **Requirements:** PHY-01, PHY-02, PHY-03, PHY-04, PHY-05, PHY-06, PHY-07, PHY-08
+**Plans:** 3 plans
+Plans:
+- [ ] 02-01-PLAN.md — Shared SI physics, DTL projection, and exact-timestamp RK4 foundations
+- [ ] 02-02-PLAN.md — Bounded LM fitting, diagnostics, and uncertainty bands
+- [ ] 02-03-PLAN.md — Synthetic flight matrix and degraded-evidence regression validation
 **Success Criteria**:
 1. Projection and aerodynamic integration match the supplied camera and 7-iron-fade anchors.
 2. The bounded LM solver fits synthetic chip, iron fade, driver draw, and wedge cases without unphysical parameters.

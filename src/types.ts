@@ -52,6 +52,9 @@ export type Frame = {
   h: number;
   pixels: Uint8ClampedArray;
   audio: number;
+  presentedFrames?: number;
+  droppedFrames?: number;
+  rollingShutterMs?: number;
 };
 export type Status = {
   ballMoving?: boolean;
@@ -113,6 +116,38 @@ export const ambient: Conditions = {
   wind: 0,
   cross: 0,
   firmness: 0.4,
+};
+export type Vec3 = [number, number, number];
+export type DTLSpin = {
+  rpm: number;
+  axis: Vec3;
+  decaySeconds?: number;
+};
+export type DTLCamera = {
+  center: Vec3;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  width: number;
+  height: number;
+  focalLength: number;
+  cx: number;
+  cy: number;
+  distortion?: { k1: number; k2?: number };
+  rollingShutterMs?: number;
+  ballDiameter?: number;
+};
+export type DTLState = {
+  t: number;
+  position: Vec3;
+  velocity: Vec3;
+};
+export type DTLProjection = {
+  camera: Vec3;
+  pixel: Point;
+  depth: number;
+  diameter: number;
+  timestamp: number;
 };
 export type Launch = {
   speed: number;
