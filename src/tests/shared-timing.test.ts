@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { processRecordedFrames } from "../camera/recordedFrames";
+import { processRecordedInput } from "../camera/useMonitor";
 import { DEFAULT_PREFERENCES, readPreferences } from "../settings/preferences";
 import type { Frame } from "../types";
 
@@ -10,6 +11,18 @@ describe("shared timing", () => {
     const seen: number[] = [];
     expect(processRecordedFrames([frame(0), frame(37), frame(119)], f => seen.push(f.t))).toBe(3);
     expect(seen).toEqual([0, 37, 119]);
+  });
+
+  it("routes production recorded input to the shared consumer in source order", () => {
+    const seen: number[] = [];
+    const consume = (f: Frame, dropped: number) => {
+      expect(dropped).toBe(0);
+      seen.push(f.t);
+      return true;
+    };
+
+    expect(processRecordedInput([frame(3), frame(41), frame(108)], consume)).toBe(3);
+    expect(seen).toEqual([3, 41, 108]);
   });
 
   it("defaults and validates rolling-shutter readout", () => {
