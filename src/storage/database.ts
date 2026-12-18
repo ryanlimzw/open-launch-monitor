@@ -1,5 +1,7 @@
 import { openDB } from "idb";
 import type { Shot } from "../types";
+import { normalizeCameraMode } from "../camera/mode";
+export function normalizeShot(value: Shot): Shot { return { ...value, cameraMode: normalizeCameraMode((value as Partial<Shot>).cameraMode) }; }
 const db = () =>
   openDB("openlaunch", 1, {
     upgrade(d) {
@@ -8,12 +10,12 @@ const db = () =>
     },
   });
 export async function all(): Promise<Shot[]> {
-  return (await (await db()).getAll("shots")).sort((a, b) =>
+  return (await (await db()).getAll("shots")).map(normalizeShot).sort((a, b) =>
     b.date.localeCompare(a.date),
   );
 }
 export async function save(s: Shot) {
-  await (await db()).put("shots", s);
+  await (await db()).put("shots", normalizeShot(s));
 }
 export async function set(key: string, value: unknown) {
   await (await db()).put("settings", value, key);

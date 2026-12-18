@@ -5,13 +5,14 @@ import type { Shot } from "../types";
 import { Overlay } from "./Overlay";
 import { FlightView } from "./FlightView";
 import { download } from "../storage/export";
+import { CAMERA_MODE_LABELS,normalizeCameraMode } from "../camera/mode";
 export function Results({ shot: s, metric }: { shot: Shot; metric: boolean }) {
   const f = s.flight,
     u = metric ? "m" : "yd";
   return (
     <section className="resultPanel">
       <div className="eyebrow">
-        {s.player || "Owner"} · {s.club} · {s.confidence}/100 confidence
+        {CAMERA_MODE_LABELS[normalizeCameraMode(s.cameraMode)]} · {s.player || "Owner"} · {s.club} · {s.confidence}/100 confidence
       </div>
       {s.edited && <p>Manually corrected · Continuation {s.adjust}°</p>}
       <Dashboard shot={s} metric={metric} />
@@ -168,7 +169,7 @@ export function History({
         {rows.map((s) => (
           <button className="shot" key={s.id} onClick={() => show(s.id)}>
             {s.camera === "Synthetic" ? "Demo · " : ""}
-            {s.club} · {new Date(s.date).toLocaleString()}{" "}
+            {CAMERA_MODE_LABELS[normalizeCameraMode(s.cameraMode)]} · {s.club} · {new Date(s.date).toLocaleString()}{" "}
             <span>
               Est. {display(s.launch?.speed, metric, true)}{" "}
               {metric ? "m/s" : "mph"}
