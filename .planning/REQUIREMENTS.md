@@ -30,14 +30,14 @@
 
 ### DTL physics and fitting
 
-- [ ] **PHY-01**: Shared aerodynamics use SI units internally and configurable environmental conditions.
-- [ ] **PHY-02**: DTL projection supports the specified world/camera conventions and rolling-shutter timing.
-- [ ] **PHY-03**: RK4 integration samples exact observation timestamps and computes offline landing/carry.
-- [ ] **PHY-04**: Bounded LM fitting estimates speed, VLA, HLA, spin, and spin-axis tilt.
-- [ ] **PHY-05**: Solver uses confidence weighting, robust residuals, club priors, scaling, bounds, and multi-start.
-- [ ] **PHY-06**: Solver returns carry band, curve confidence, tracked duration, estimated tracked distance, RMSE, and convergence status.
-- [ ] **PHY-07**: Uncertainty widens for short or pre-apex tracks and narrows with longer observation.
-- [ ] **PHY-08**: Synthetic tests cover chip, iron fade, driver draw, wedge, noise, VFR intervals, dropped frames, and cutoffs.
+- [x] **PHY-01**: Shared aerodynamics use SI units internally and configurable environmental conditions.
+- [x] **PHY-02**: DTL projection supports the specified world/camera conventions and rolling-shutter timing.
+- [x] **PHY-03**: RK4 integration samples exact observation timestamps and computes offline landing/carry.
+- [x] **PHY-04**: Bounded LM fitting estimates speed, VLA, HLA, spin, and spin-axis tilt.
+- [x] **PHY-05**: Solver uses confidence weighting, robust residuals, club priors, scaling, bounds, and multi-start.
+- [x] **PHY-06**: Solver returns carry band, curve confidence, tracked duration, estimated tracked distance, RMSE, and convergence status.
+- [x] **PHY-07**: Uncertainty widens for short or pre-apex tracks and narrows with longer observation.
+- [x] **PHY-08**: Synthetic tests cover chip, iron fade, driver draw, wedge, noise, VFR intervals, dropped frames, and cutoffs.
 
 ### DTL tracking and diagnostics
 
