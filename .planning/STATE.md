@@ -2,15 +2,15 @@
 gsd_state_version: "1.0"
 status: in_progress
 stopped_at: Phase 1 complete, ready to plan Phase 2
-last_updated: "2026-12-18T14:12:12.207Z"
+last_updated: "2026-12-18T18:42:41.815Z"
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 3
+  total_plans: 6
   completed_plans: 3
   percent: 25
-current_phase: 2
 current_phase_name: DTL Physics and Synthetic Solver
+current_phase: 2
 ---
 
 # State
