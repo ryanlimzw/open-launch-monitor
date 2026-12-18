@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-18T13:50:04.865Z"
-state_head: 7b62b2e3dbcb29822f7bfd27474c4474c85d0b64
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-18T14:06:49.139Z"
+state_head: 98abe7b0552646bbbc79bbf558e2bc4e184fe64f
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 3
+  completed_plans: 3
   percent: 0
 ---
 
@@ -23,14 +23,14 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - **Milestone:** Portrait DTL expansion
 - **Phase:** 1 — Camera Modes and Shared Timing
 - **Status:** In progress
-- **Current Plan:** 2 of 2
-- **Total Plans in Phase:** 2
-- **Plans Complete:** 2
+- **Current Plan:** 3 of 3
+- **Total Plans in Phase:** 3
+- **Plans Complete:** 3
 - **Progress:** 100% implementation
 
 ## Roadmap
 
-- Phase 1: Camera Modes and Shared Timing — planned (2 plans, 2 waves)
+- Phase 1: Camera Modes and Shared Timing — planned (3 plans, 3 waves)
 - Phase 2: DTL Physics and Synthetic Solver — pending
 - Phase 3: Portrait DTL Calibration — pending
 - Phase 4: Predictive Tracking, Results, and Companion Path — pending
@@ -46,11 +46,12 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - [Phase 01]: Mode metadata is additive and shared Side-On measurement/flight calculations remain unchanged.
 - [Phase 01]: Presentation timestamps remain authoritative; non-increasing frames are rejected and zero/unusable mediaTime uses explicit fallback.
 - [Phase 01]: Recorded frames use direct ordered iteration and rollingShutterMs defaults to validated zero.
+- [Phase 01]: Recorded input delegates to the existing live send/worker consumer and is reset with monitor lifecycle shutdown.
 
 ## Session Continuity
 
-**Last session:** 2026-12-18T13:50:04.844Z
-**Stopped at:** Completed 01-02-PLAN.md
+**Last session:** 2026-12-18T14:06:49.035Z
+**Stopped at:** Completed 01-03-PLAN.md
 **Resume file:** None
 
 - Existing brownfield codebase map is complete in `.planning/codebase/`.
@@ -64,3 +65,4 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 |------|----------|-------|-------|
 | Phase 01 P01 | 12 | 2 tasks | 12 files |
 | Phase 01 P02 | 25 | 2 tasks | 8 files |
+| Phase 01 P03 | 12 | 2 tasks | 2 files |

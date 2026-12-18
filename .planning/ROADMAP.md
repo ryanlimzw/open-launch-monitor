@@ -8,8 +8,10 @@ The roadmap uses Vertical MVP delivery. Each phase produces a usable, testable i
 **Goal:** Users can select and persist Side-On or DTL mode, and both modes flow through a shared timestamp-safe shot model without changing Side-On behavior.
 **Mode:** mvp
 **Requirements:** MODE-01, MODE-02, MODE-03, MODE-04, MODE-05, CAP-01, CAP-02, CAP-03, CAP-04, CAP-05
-**Plans:** 2/2 plans executed
+**Plans:** 3/3 plans executed
 Plans:
+- [x] 01-03-PLAN.md
+
 **Wave 1:**
 - [x] 01-01-PLAN.md — Camera mode selection, persistence, Side-On compatibility, and mode-tagged results
 **Wave 2 (blocked on Wave 1):**
