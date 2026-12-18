@@ -52,6 +52,9 @@ export type Frame = {
   h: number;
   pixels: Uint8ClampedArray;
   audio: number;
+  presentedFrames?: number;
+  droppedFrames?: number;
+  rollingShutterMs?: number;
 };
 export type Status = {
   ballMoving?: boolean;

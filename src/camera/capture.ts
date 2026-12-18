@@ -102,7 +102,7 @@ export function capture(
     ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const native = typeof video.requestVideoFrameCallback === "function";
   let nativeKey=0,rafKey=0,stopped=false,lastNative=performance.now();
-  let prev=-1,count=0,dropped=0,lastDecoded=-1,lastPresented=-1;
+  let prev=-Infinity,dropped=0,lastDecoded=-1,lastPresented=-1;
   function read(now:number,meta?:VideoFrameCallbackMetadata) {
     if(stopped)return;
     if (video.readyState < 2 || !video.videoWidth) return;
@@ -110,16 +110,20 @@ export function capture(
     // continues advancing. The frame callback itself is already a fresh-frame
     // signal, so use its wall clock as a safe timestamp fallback.
     if (meta?.presentedFrames !== undefined && meta.presentedFrames <= lastPresented) return;
-    if (meta?.presentedFrames !== undefined) lastPresented = meta.presentedFrames;
-    const mediaTime = (meta?.mediaTime ?? video.currentTime) * 1000;
-    if (meta && mediaTime > 0 && mediaTime <= prev) return;
-    const t = meta && mediaTime <= prev ? Math.max(prev + 1, now) : mediaTime;
-    if (t <= prev) return;
+    const rawTime = meta?.mediaTime;
+    // A zero mediaTime is a known WebKit failure mode; only then use the
+    // current playback clock or callback clock as an explicit fallback.
+    const fallbackTime = video.currentTime > 0 ? video.currentTime * 1000 : now;
+    const t = rawTime !== undefined && Number.isFinite(rawTime) && rawTime > 0
+      ? rawTime * 1000
+      : fallbackTime;
+    if (!Number.isFinite(t) || t <= prev) return;
     const decoded=video.getVideoPlaybackQuality?.().totalVideoFrames;
     if(!meta&&decoded!==undefined&&decoded>0&&decoded===lastDecoded)return;
     if(decoded!==undefined&&decoded>0)lastDecoded=decoded;
-    if (meta && count) dropped += Math.max(0, meta.presentedFrames - count - 1);
-    count = meta?.presentedFrames ?? 0;
+    if (meta?.presentedFrames !== undefined && lastPresented >= 0)
+      dropped += Math.max(0, meta.presentedFrames - lastPresented - 1);
+    if (meta?.presentedFrames !== undefined) lastPresented = meta.presentedFrames;
     prev = t;
     if (!canRead()) {
       dropped++;
@@ -145,6 +149,8 @@ export function capture(
           h,
           pixels: ctx.getImageData(0, 0, w, h).data,
           audio: t - age() + now - (meta?.expectedDisplayTime ?? now),
+          presentedFrames: meta?.presentedFrames,
+          droppedFrames: dropped,
         },
         dropped,
       )

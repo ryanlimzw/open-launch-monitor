@@ -35,6 +35,6 @@ it("keeps processing mobile callbacks when mediaTime stays at zero",()=> {
   vi.stubGlobal("document",{createElement:()=>({width:0,height:0,getContext:()=>({drawImage:vi.fn(),getImageData:()=>({data:new Uint8ClampedArray(16)})})})});
   const video={currentTime:0,readyState:2,videoWidth:2,videoHeight:2,id:"fixture",requestVideoFrameCallback:(cb:VideoFrameRequestCallback)=>{native=cb;return ++id;},cancelVideoFrameCallback:vi.fn()} as unknown as HTMLVideoElement;
   const send=vi.fn(()=>true);
-  try { const stop=capture(video,send,()=>Infinity,()=>true); native(now,{mediaTime:0,presentedFrames:1,expectedDisplayTime:now} as VideoFrameCallbackMetadata); now+=16; native(now,{mediaTime:0,presentedFrames:2,expectedDisplayTime:now} as VideoFrameCallbackMetadata); expect(send).toHaveBeenCalledTimes(3); stop(); }
+  try { const stop=capture(video,send,()=>Infinity,()=>true); now+=1; native(now,{mediaTime:0,presentedFrames:1,expectedDisplayTime:now} as VideoFrameCallbackMetadata); now+=16; native(now,{mediaTime:0,presentedFrames:2,expectedDisplayTime:now} as VideoFrameCallbackMetadata); expect(send).toHaveBeenCalledTimes(3); expect((send.mock.calls[2] as unknown as [{t:number}])[0].t).toBe(117); stop(); }
   finally { vi.unstubAllGlobals();vi.restoreAllMocks(); }
 });
