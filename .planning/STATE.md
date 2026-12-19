@@ -1,17 +1,17 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 3 context gathered
-last_updated: "2026-12-19T01:49:18.448Z"
-state_head: 2403d0778a03eca7ec3a8f30e153454176ffe92d
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-12-19T02:00:50.292Z"
+state_head: 29470f59b42ba5be641f7af78560e41fb1ab10b0
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 9
-  completed_plans: 6
+  completed_plans: 7
   percent: 50
-current_phase_name: Portrait DTL Calibration
 current_phase: 3
+current_phase_name: Portrait DTL Calibration
 ---
 
 # State
@@ -25,10 +25,10 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - **Milestone:** Portrait DTL expansion
 - **Phase:** 1 — Camera Modes and Shared Timing
 - **Status:** In progress
-- **Current Plan:** 3 of 3
+- **Current Plan:** 2 of 3
 - **Total Plans in Phase:** 3
-- **Plans Complete:** 3
-- **Progress:** 100% implementation
+- **Plans Complete:** 1
+- **Progress:** 25% implementation
 
 ## Roadmap
 
@@ -49,12 +49,13 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - [Phase 01]: Presentation timestamps remain authoritative; non-increasing frames are rejected and zero/unusable mediaTime uses explicit fallback.
 - [Phase 01]: Recorded frames use direct ordered iteration and rollingShutterMs defaults to validated zero.
 - [Phase 01]: Recorded input delegates to the existing live send/worker consumer and is reset with monitor lifecycle shutdown.
+- [Phase 03]: Portrait DTL calibration derives camera profile from ball detection, nominal portrait lens, lens height, and IMU pose.
 
 ## Session Continuity
 
-**Last session:** 2026-12-19T00:17:03.042Z
-**Stopped at:** Phase 3 context gathered
-**Resume file:** .planning/phases/03-portrait-dtl-calibration/03-CONTEXT.md
+**Last session:** 2026-12-19T02:00:50.096Z
+**Stopped at:** Completed 03-01-PLAN.md
+**Resume file:** None
 
 - Existing brownfield codebase map is complete in `.planning/codebase/`.
 - Side-On is the protected baseline.
@@ -68,3 +69,4 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 | Phase 01 P01 | 12 | 2 tasks | 12 files |
 | Phase 01 P02 | 25 | 2 tasks | 8 files |
 | Phase 01 P03 | 12 | 2 tasks | 2 files |
+| Phase 03 P01 | 10m | 2 tasks | 8 files |
