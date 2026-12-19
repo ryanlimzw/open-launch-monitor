@@ -14,6 +14,8 @@ import { History as Clock, Settings, ChevronLeft } from "lucide-react";
 import { useMonitor } from "./camera/useMonitor";
 import { Welcome } from "./components/Welcome";
 import { Controls, Environment, Num } from "./components/Controls";
+import { DtlSetup } from "./components/DtlSetup";
+import { useDtlImu } from "./camera/imu";
 import { Overlay } from "./components/Overlay";
 import { Results, History } from "./components/Results";
 import { FlightView } from "./components/FlightView";
@@ -26,6 +28,8 @@ export default function App() {
   const m = useMonitor(preferences.values,preferences.mount),
     { stage, c, cal, s, demo } = m,
     [w, h] = m.size;
+  const imu=useDtlImu(preferences.values.cameraMode === "dtl" && stage !== "welcome");
+  useEffect(()=>{if(preferences.values.cameraMode==="dtl")m.setDtlPose({...imu.pose,imuStatus:imu.status==="live"?"live":"assumed"});},[preferences.values.cameraMode,imu.pose.pitchDeg,imu.pose.rollDeg,imu.pose.headingDeg,imu.status]);
   const [favorite, feature] = useState("Launch angle"),
     [player, selectPlayer] = useState("Owner"),
     [skip, hide] = useState(false),
@@ -139,6 +143,7 @@ export default function App() {
     });
   }
   function point(p: Point, i: number) {
+    if(stage === "calibrate" && preferences.values.cameraMode === "dtl") return;
     if (stage === "calibrate") {
       if (marker)
         cal({ ...c, ends: c.ends.length === 2 ? [p] : [...c.ends, p] });
@@ -620,9 +625,9 @@ export default function App() {
                         <option key={v}>{v}</option>
                       ))}
                     </datalist>
-                    {!(c.quick && c.x < 0) && (
-                      <Controls {...{ m, marker, mark }} />
-                    )}
+                    {preferences.values.cameraMode === "dtl" && ["calibrate","ready","armed","tracking","result"].includes(stage)
+                      ? <DtlSetup m={m} prefs={preferences} imu={imu} />
+                      : !(c.quick && c.x < 0) && <Controls {...{ m, marker, mark }} />}
                     {(["ready", "armed", "tracking"].includes(stage) || (stage === "result" && m.continuous)) &&
                       !last && <Dashboard metric={metric} />}
                   </>

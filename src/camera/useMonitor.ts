@@ -15,6 +15,8 @@ import { FrameCycle } from "./frameCycle";
 import { processRecordedFrames } from "./recordedFrames";
 import { synthetic } from "../vision/synthetic";
 import { get, set } from "../storage/database";
+import { buildDtlCalibration } from "../calibration/dtl";
+import type { DtlPose } from "../types";
 
 /** Route recorded input through the same consumer used by live capture. */
 export function processRecordedInput(
@@ -45,7 +47,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
   const [size, resize] = useState([800, 450]),
     [s, status] = useState(blank),
     [c, cal] = useState(initial);
-  const [error, warn] = useState(""),
+  const [error, warn] = useState(""), [warnings,setWarnings]=useState<string[]>([]),
     [dropped, drops] = useState(0),
     [audio, sound] = useState(false);
   const [continuous, setContinuous] = useState(false);
@@ -66,6 +68,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     recorded = useRef<(frames: Iterable<Frame>) => number>(() => 0),
     current = useRef({ stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending });
   current.current = { stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending };
+  const dtlPose=useRef<DtlPose&{imuStatus:"live"|"assumed"}>({pitchDeg:0,rollDeg:0,headingDeg:null,imuStatus:"assumed"});
   function post(msg: Message) {
     if (msg.kind !== "frame") cycle.current.advance();
     worker.current?.postMessage(
@@ -199,7 +202,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
           }
           status(data);
           if (
-            (phase === "ready" || (phase === "armed" && data.phase === "waiting")) &&
+            (phase === "calibrate" || phase === "ready" || (phase === "armed" && data.phase === "waiting")) &&
             current.current.c.quick &&
             data.found
           ) {
@@ -210,6 +213,10 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
                 ?current.current.c.elevatedOrigin??{x,y,diameter}:undefined,
               sign:current.current.c.x<0?(x>dims[0]/2?-1:1):current.current.c.sign,
             };
+            if(current.current.preferences.cameraMode==="dtl") {
+              const dtl=buildDtlCalibration({origin:{x,y},ballDiameterPx:diameter,frame:{width:dims[0],height:dims[1]},lensHeightCm:current.current.preferences.dtlLensHeightCm,pose:dtlPose.current});
+              if(dtl) (cfg as typeof cfg & {dtl?:typeof dtl}).dtl=dtl;
+            }
             current.current.c=cfg;cal(cfg);
             post({kind:"address",c:cfg});
             current.current.stage="ready";go("ready");
@@ -439,6 +446,8 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     current.current.armPending=true;current.current.waiting=false;setArmPending(true);
     post({ kind: "arm", c: current.current.c });
   }
+  function setDtlPose(pose:DtlPose&{imuStatus:"live"|"assumed"}) { dtlPose.current=pose; }
+  function warnAll(list:string[]) { setWarnings(list);warn(list[0]??""); }
   function pause() {
     current.current.paused=true;setPaused(true);
     if(current.current.stage==="armed")reset("ready",current.current.c);
@@ -491,6 +500,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     cal,
     error,
     warn,
+    warnings,warnAll,setDtlPose,
     dropped,
     audio,
     toggle,
