@@ -21,6 +21,7 @@ import { Results, History } from "./components/Results";
 import { FlightView } from "./components/FlightView";
 import { ambient, type Shot, type Point, type NormalizedBox } from "./types";
 import { measure } from "./tracking/measurement";
+import { applyLivePose } from "./calibration/dtl";
 import { flight } from "./physics/flight";
 import { save, all, clear, get, set } from "./storage/database";
 export default function App() {
@@ -125,6 +126,7 @@ export default function App() {
       status: s,
       original: s.track,
       ...a,
+      warnings: [...a.warnings, ...(c.dtl ? applyLivePose(c.dtl, {...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"}).warnings : [])],
       flight: a.launch ? flight(a.launch, env) : null,
       spin: null,
       adjust: 0,
@@ -139,6 +141,7 @@ export default function App() {
     review({
       ...updated,
       ...a,
+      warnings: [...a.warnings, ...(updated.c.dtl ? applyLivePose(updated.c.dtl, {...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"}).warnings : [])],
       flight: a.launch ? flight(a.launch, env, updated.adjust) : null,
     });
   }
@@ -395,10 +398,11 @@ export default function App() {
                     onPoint: point,
                     replay: m.continuous ? 0 : replay,
                     adjust: shot?.adjust ?? 0,
+                    dtlPose: {...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"},
                   }}
                 />
               )}
-              <Guidance m={m} scanning={scanning} preferences={preferences.values} onSettings={openSettings} />
+              <Guidance m={m} scanning={scanning} preferences={preferences.values} onSettings={openSettings} dtlPose={{...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"}} />
               {c.quick&&!scanning&&(stage==="ready"||stage==="armed"||(stage==="result"&&m.continuous))&&<SearchRegion key={regionEditing?"draw":"view"} box={c.searchBox} editing={regionEditing} ready={stage==="armed"&&s.present&&!s.ballMoving} onCommit={applySearchBox} />}
 
             </div>

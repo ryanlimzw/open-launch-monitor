@@ -3,6 +3,8 @@ import type { Calibration, Point, Status } from "../types";
 import { imagePoint } from "../rendering/coordinates";
 import { rad, scale, dist } from "../calibration/projection";
 import { smooth } from "../tracking/graph";
+import { applyLivePose, dtlOverlayColor } from "../calibration/dtl";
+import type { DtlPose } from "../types";
 export function Overlay({
   w,
   h,
@@ -13,6 +15,7 @@ export function Overlay({
   onPoint,
   replay,
   adjust,
+  dtlPose,
 }: {
   w: number;
   h: number;
@@ -23,6 +26,7 @@ export function Overlay({
   onPoint: (p: Point, index: number) => void;
   replay: number;
   adjust: number;
+  dtlPose?: DtlPose & { imuStatus: "live" | "assumed" };
 }) {
   const ref = useRef<HTMLCanvasElement>(null),
     drag = useRef(-2);
@@ -33,6 +37,16 @@ export function Overlay({
     let id = 0;
     function draw(now: number) {
       ctx.clearRect(0, 0, w, h);
+      if (c.dtl) {
+        const live = dtlPose ? applyLivePose(c.dtl, dtlPose) : c.dtl;
+        const values = [live.origin.x, live.origin.y, live.refs.origin.x, live.refs.origin.y, live.refs.targetEnd.x, live.refs.targetEnd.y, live.ballDiameterPx];
+        if (!values.every(Number.isFinite)) { ctx.fillText("DTL overlay unavailable", 12 * unit, 24 * unit); return; }
+        const color = dtlOverlayColor(live.badge); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2 * unit; ctx.font = "bold " + 13 * unit + "px sans-serif";
+        ctx.setLineDash([8 * unit, 6 * unit]); ctx.beginPath(); ctx.moveTo(live.refs.origin.x, live.refs.origin.y); ctx.lineTo(live.refs.targetEnd.x, live.refs.targetEnd.y); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(live.origin.x, live.origin.y, Math.max(12 * unit, live.ballDiameterPx / 2 + 3 * unit), 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(live.origin.x - 14 * unit, live.origin.y); ctx.lineTo(live.origin.x + 14 * unit, live.origin.y); ctx.moveTo(live.origin.x, live.origin.y - 14 * unit); ctx.lineTo(live.origin.x, live.origin.y + 14 * unit); ctx.stroke();
+        for (const p of [live.refs.origin, live.refs.targetEnd]) { ctx.beginPath(); ctx.arc(p.x, p.y, 4 * unit, 0, Math.PI * 2); ctx.fill(); } return;
+      }
       const trail = s.addressTrack ?? [];
       if (!s.track.length && trail.length > 1) {
         ctx.strokeStyle = "#ffc477";
@@ -125,7 +139,7 @@ export function Overlay({
     }
     draw(start);
     return () => cancelAnimationFrame(id);
-  }, [w, h, c, s, debug, mode, replay, adjust]);
+  }, [w, h, c, s, debug, mode, replay, adjust, dtlPose?.pitchDeg, dtlPose?.rollDeg, dtlPose?.headingDeg, dtlPose?.imuStatus]);
   return (
     <canvas
       aria-label="Ball and launch guides"

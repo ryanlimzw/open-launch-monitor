@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { radius } from "../vision/address";
 import type { Monitor } from "./Controls";
 import { CueGate, playCue, soundReady, unlockSound } from "../audio/cues";
+import { applyLivePose, dtlBadgeLabel } from "../calibration/dtl";
+import type { DtlPose } from "../types";
 export { unlockSound } from "../audio/cues";
-export function Guidance({ m, scanning, preferences, onSettings }: { m: Monitor; scanning: boolean; preferences:MonitorPreferences; onSettings:()=>void }) {
+export function Guidance({ m, scanning, preferences, onSettings, dtlPose }: { m: Monitor; scanning: boolean; preferences:MonitorPreferences; onSettings:()=>void; dtlPose?: DtlPose & { imuStatus: "live" | "assumed" } }) {
   const {
     stage,
     s,
@@ -72,7 +74,8 @@ export function Guidance({ m, scanning, preferences, onSettings }: { m: Monitor;
     if(events.includes("ready")&&preferences.readySound)playCue("ready",preferences.volume);
     else if(events.includes("detected")&&preferences.detectionSound)playCue("detected",preferences.volume);
   },[s.present,s.ballMoving,stage,audio,audioUnlocked,scanning,m.paused,preferences.detectionSound,preferences.readySound,preferences.volume]);
-  if (!ready && stage!=="armed" && stage !== "tracking" && !(stage === "result" && m.continuous)) return null;
+  if (!ready && stage!=="armed" && stage !== "tracking" && !(stage === "result" && m.continuous) && !(stage === "calibrate" && preferences.cameraMode === "dtl" && c.dtl)) return null;
+  const liveDtl = c.dtl && dtlPose ? applyLivePose(c.dtl, dtlPose) : c.dtl;
 
   const r = radius(c);
   return (
@@ -92,7 +95,7 @@ export function Guidance({ m, scanning, preferences, onSettings }: { m: Monitor;
         )}
       </div>
       <div className="signals">
-        <strong role="status">
+        {liveDtl ? <><strong role="status" className={"dtl-badge " + liveDtl.badge}>{dtlBadgeLabel(liveDtl.badge)} · {liveDtl.badgeReason}</strong><small>{liveDtl.warnings.join(" ")}</small></> : <strong role="status">
           {scanning
             ? "Scan club"
             : m.stalled ? "Camera stalled" : m.paused ? "Paused" : m.armPending ? "Arming…" : aligned && !m.continuous && s.readyToArm ? "Ball detected · tap Arm for swing" : armed
@@ -107,7 +110,7 @@ export function Guidance({ m, scanning, preferences, onSettings }: { m: Monitor;
                     : m.waiting
                       ? "Ball aligned"
                       : "Ball aligned · Tap Arm")}
-        </strong>
+        </strong>}
         {(ready || stage === "armed") && !scanning && <>
           <small>{!preferences.readySound?"Ready sound is off":preferences.volume===0?"App sound volume is muted":!audioUnlocked?"Audio locked · enable/test sound in Settings":"Ready sound enabled"}</small>
           <button onClick={onSettings}>Sound and light settings</button>
