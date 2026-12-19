@@ -4,9 +4,9 @@
   "milestone": null,
   "phases": [],
   "next": {
-    "command": "$gsd-progress --next",
+    "command": "/gsd-progress --next",
     "label": "Advance to the next step",
     "reason": "Phase 3 of 4 · 50% · executing"
   },
-  "updated_at": "2026-12-18T23:37:05.046Z"
+  "updated_at": "2026-12-19T01:49:18.496Z"
 }
