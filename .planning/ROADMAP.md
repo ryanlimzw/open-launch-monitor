@@ -43,8 +43,13 @@ Plans:
 **Requirements:** CAL-01, CAL-02, CAL-03, CAL-04, CAL-05, CAL-06, CAL-07
 **Plans:** 2/3 plans executed
 Plans:
+**Wave 1**
 - [x] 03-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [x] 03-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 03-03-PLAN.md
 **Success Criteria**:
 1. DTL setup guidance covers portrait framing, behind-ball placement, lens choice, and safe range setup.
