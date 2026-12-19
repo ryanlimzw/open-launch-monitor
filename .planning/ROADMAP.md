@@ -51,6 +51,8 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 03-03-PLAN.md
+**Gap closure:**
+- [ ] 03-04-PLAN.md
 **Success Criteria**:
 1. DTL setup guidance covers portrait framing, behind-ball placement, lens choice, and safe range setup.
 2. Supported devices can request IMU permission and derive pitch/roll; unsupported devices receive manual fallback controls.
