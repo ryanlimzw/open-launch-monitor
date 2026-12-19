@@ -1,8 +1,9 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 2 complete, ready to plan Phase 3
-last_updated: "2026-12-18T23:37:05.028Z"
+stopped_at: Phase 3 context gathered
+last_updated: "2026-12-19T00:17:03.329Z"
+state_head: 0a6574eff8645c2733574f2b302cee49caa7a7ef
 progress:
   total_phases: 4
   completed_phases: 2
@@ -51,9 +52,9 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 
 ## Session Continuity
 
-**Last session:** 2026-12-18T14:06:49.035Z
-**Stopped at:** Phase 2 complete, ready to plan Phase 3
-**Resume file:** None
+**Last session:** 2026-12-19T00:17:03.042Z
+**Stopped at:** Phase 3 context gathered
+**Resume file:** .planning/phases/03-portrait-dtl-calibration/03-CONTEXT.md
 
 - Existing brownfield codebase map is complete in `.planning/codebase/`.
 - Side-On is the protected baseline.
