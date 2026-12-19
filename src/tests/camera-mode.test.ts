@@ -13,8 +13,14 @@ describe("camera modes", () => {
     expect(normalizeCameraMode("dtl")).toBe("dtl");
   });
   it("branches setup guidance by mode", () => {
-    expect(cameraSetupCopy("side-on").title).toContain("Side-On");
-    expect(cameraSetupCopy("dtl").title).toContain("Portrait DTL");
-    expect(cameraSetupCopy("dtl").position).toContain("upright");
+    const side = cameraSetupCopy("side-on");
+    const dtl = cameraSetupCopy("dtl");
+    expect(side.title).toBe("Set up your Side-On monitor");
+    expect(side.position).toBe("Mount your phone facing the golfer across the target line, outside the swing and ball path. Use landscape and bright light.");
+    expect(side.frame).toBe("Keep one whole ball visible with clear contrast and leave space downrange. Quick Start searches the full camera frame automatically.");
+    expect(dtl.title).toContain("Portrait DTL");
+    expect(dtl.position).toContain("upright");
+    expect(Object.values(dtl).join(" ")).toMatch(/9:16|1x|2.5-3.5 m|mat|alignment stick|42.67|1.33|tee/);
+    expect(side.title + side.position).not.toContain("2.5-3.5 m");
   });
 });

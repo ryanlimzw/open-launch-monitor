@@ -19,7 +19,9 @@ export function Guide({ done, mode = "side-on" }: { done: (hide: boolean) => voi
           "Wipe the marking and avoid reflections. You can always select the club yourself.",
         ],
       ]
-    : [
+    : mode === "dtl" ? [
+        ["Position your phone", setup.position], ["Frame one ball", setup.frame], ["Phone distance", setup.distance], ["Lens height", setup.lens], ["Align without tape", setup.align], ["Safe range setup", setup.safety],
+      ] : [
         [
           "Position your phone",
           setup.position,
@@ -44,7 +46,7 @@ export function Guide({ done, mode = "side-on" }: { done: (hide: boolean) => voi
           aria-label={
             page
               ? "A wedge marked 52 degrees in the scan frame"
-              : "Overhead view of golfer, ball and phone facing across the target line"
+              : mode === "dtl" ? "Portrait phone on a tripod behind the ball looking down the target line" : "Overhead view of golfer, ball and phone facing across the target line"
           }
         >
           <defs>
@@ -139,7 +141,7 @@ export function Guide({ done, mode = "side-on" }: { done: (hide: boolean) => voi
         <p>
           {page
             ? "Club recognition runs on this device. No camera images are uploaded."
-            : mode === "dtl" ? "Portrait DTL shares the common setup flow; full-flight tracking and DTL solving are added in the DTL capture phase." : "Select left or right hand and target direction separately during calibration."}
+            : mode === "dtl" ? "Portrait DTL calibration is automatic: place the ball on a tee, mat, or grass, enable phone tilt sensors when asked, and wait for the trust overlay." : "Select left or right hand and target direction separately during calibration."}
         </p>
       </section>
       <div>
