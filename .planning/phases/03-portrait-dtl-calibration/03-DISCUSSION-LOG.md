@@ -124,6 +124,14 @@
 **User's choice:** Assume pitch/roll = 0 when IMU is unavailable or denied. The user confirmed pitch/roll are the phone's tilt.
 **Notes:** Roadmap wording mentions "manual fallback controls"; the user chose assumed zero angles with a warning instead.
 
+## Phone distance guide
+
+**Question:** Should an overlay or guide tell the user how far to place the phone from the ball?
+
+**Recommendation:** Yes. Static setup guidance suggests about 2.5-3.5 m behind the ball. A live hint during calibration uses the detected ball pixel size against the fixed nominal profile to say move closer or farther. Minimum distance also derives from saved lens height so the ball stays in frame. No distance input is added; distance stays derived from ball pixel size.
+
+**User's choice:** Agreed; added as D-15 before planning.
+
 ---
 
 ## Claude's Discretion

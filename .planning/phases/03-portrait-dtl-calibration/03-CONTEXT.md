@@ -34,12 +34,13 @@ Deliver automatic Portrait DTL calibration. The user selects Portrait DTL mode, 
 - **D-12:** Calibration warnings warn only. They do not block capture or estimates. If no ball is found, calibration does not complete (see D-01); otherwise calibration completes with the nominal profile and warnings. — **Reversibility:** reversible
 - **D-13:** Ball-size sanity check compares the measured ball size in the frame with the expected 42.67 mm ball scale and warns on a significant mismatch (CAL-06). — **Reversibility:** reversible
 - **D-14:** Tilt that moves the phone off level during use is warned and re-applied live (CAL-07). No IMU produces the assumed-level warning from D-10. — **Reversibility:** reversible
+- **D-15:** DTL setup guidance includes a phone-to-ball distance guide. The static guidance recommends about 2.5-3.5 m behind the ball, with the ball near the centre of the preview. During calibration, a live hint uses the detected ball pixel size with the fixed nominal profile (diameter_px = focalLength * 0.04267 / distance_m) to tell the user to move closer or farther. The minimum distance also derives from the saved lens height so the ball stays in the frame (about 1.33 x lens height for a level phone; at 150 cm lens height about 2 m). The user does not enter distance; distance stays derived from ball pixel size. This is guidance only and never blocks (see D-12). — **Reversibility:** reversible
 
 ### Claude's Discretion
 - Where the DTL calibration step lives in the capture flow and its component structure.
 - Exact warning thresholds for ball-size mismatch and tilt/drift, and how heading is smoothed or mapped to yaw.
 - Device orientation API details and how permission is requested.
-- Exact guidance copy and any illustration for portrait framing, behind-ball placement, lens choice, and safe range setup.
+- Exact guidance copy and any illustration for portrait framing, behind-ball placement, lens choice, and safe range setup, and the exact target pixel-size range for the distance hint.
 - Fallback wording when heading/compass data is noisy.
 
 </decisions>
