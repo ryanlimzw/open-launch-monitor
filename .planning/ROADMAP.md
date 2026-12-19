@@ -41,10 +41,10 @@ Plans:
 **Goal:** A user can prepare a Portrait DTL phone setup with guided, trustworthy calibration and graceful browser fallbacks.
 **Mode:** mvp
 **Requirements:** CAL-01, CAL-02, CAL-03, CAL-04, CAL-05, CAL-06, CAL-07
-**Plans:** 1/3 plans complete
+**Plans:** 2/3 plans executed
 Plans:
 - [x] 03-01-PLAN.md
-- [ ] 03-02-PLAN.md
+- [x] 03-02-PLAN.md
 - [ ] 03-03-PLAN.md
 **Success Criteria**:
 1. DTL setup guidance covers portrait framing, behind-ball placement, lens choice, and safe range setup.

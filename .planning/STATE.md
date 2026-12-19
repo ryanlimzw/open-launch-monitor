@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-12-19T02:00:50.292Z"
-state_head: 29470f59b42ba5be641f7af78560e41fb1ab10b0
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-12-19T02:05:00.470Z"
+state_head: 8f0af8970c15c709db6e4aec40a2ef4271887731
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 9
-  completed_plans: 7
+  completed_plans: 8
   percent: 50
 current_phase: 3
 current_phase_name: Portrait DTL Calibration
@@ -25,10 +25,10 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - **Milestone:** Portrait DTL expansion
 - **Phase:** 1 — Camera Modes and Shared Timing
 - **Status:** In progress
-- **Current Plan:** 2 of 3
+- **Current Plan:** 3 of 3
 - **Total Plans in Phase:** 3
-- **Plans Complete:** 1
-- **Progress:** 25% implementation
+- **Plans Complete:** 2
+- **Progress:** 67% implementation
 
 ## Roadmap
 
@@ -50,11 +50,12 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 - [Phase 01]: Recorded frames use direct ordered iteration and rollingShutterMs defaults to validated zero.
 - [Phase 01]: Recorded input delegates to the existing live send/worker consumer and is reset with monitor lifecycle shutdown.
 - [Phase 03]: Portrait DTL calibration derives camera profile from ball detection, nominal portrait lens, lens height, and IMU pose.
+- [Phase 03]: Keep phone distance advisory and derive minimum distance from saved lens height.
 
 ## Session Continuity
 
-**Last session:** 2026-12-19T02:00:50.096Z
-**Stopped at:** Completed 03-01-PLAN.md
+**Last session:** 2026-12-19T02:05:00.288Z
+**Stopped at:** Completed 03-02-PLAN.md
 **Resume file:** None
 
 - Existing brownfield codebase map is complete in `.planning/codebase/`.
@@ -70,3 +71,4 @@ See `.planning/PROJECT.md` for the product context and `.planning/REQUIREMENTS.m
 | Phase 01 P02 | 25 | 2 tasks | 8 files |
 | Phase 01 P03 | 12 | 2 tasks | 2 files |
 | Phase 03 P01 | 10m | 2 tasks | 8 files |
+| Phase 03 P02 | 1 | 2 tasks | 7 files |
