@@ -1,0 +1,7 @@
+import {act,create,type ReactTestRenderer} from "react-test-renderer";
+import {describe,it,expect,vi} from "vitest";
+import {DtlSetup} from "../components/DtlSetup";
+import {blank,initial} from "../types";
+import type {Monitor} from "../components/Controls";
+import {DEFAULT_PREFERENCES} from "../settings/preferences";
+describe("DtlSetup distance guidance",()=>{it("renders lens height and no-ball guidance",async()=>{vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT",true);let root:ReactTestRenderer;const prefs={values:{...DEFAULT_PREFERENCES,dtlLensHeightCm:150},update:vi.fn()} as never;const m={stage:"calibrate",c:{...initial,x:-1},s:{...blank,found:null,diameter:0},size:[1080,1920],armPending:false,paused:false,stalled:false,continuous:false,warn:vi.fn(),reset:vi.fn(),arm:vi.fn(),setContinuous:vi.fn()} as unknown as Monitor;const imu={status:"unsupported",request:vi.fn()} as never;try{await act(async()=>{root=create(<DtlSetup m={m} prefs={prefs} imu={imu}/>);});const text=root!.toJSON();const flat=JSON.stringify(text);expect(flat).toContain("Lens height above hitting surface (cm)");expect(flat).toContain("Measure straight up from the hitting surface to the centre of the lens.");expect(flat).toContain("Phone distance");expect(flat).toContain("No ball detected. Reposition the ball and retry.");expect(root!.root.findAllByProps({type:"range"})).toHaveLength(0);}finally{await act(async()=>root!.unmount());vi.unstubAllGlobals();}});});

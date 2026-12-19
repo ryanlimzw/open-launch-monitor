@@ -1,7 +1,8 @@
 import {describe,it,expect} from "vitest";
-import {dtlFocalLength,dtlDistanceM,buildDtlCalibration} from "../calibration/dtl";
+import {dtlFocalLength,dtlDistanceM,buildDtlCalibration,phoneDistanceGuide,dtlTargetPxRange} from "../calibration/dtl";
 describe("Portrait DTL calibration",()=>{
  it("scales the nominal portrait lens",()=>{expect(dtlFocalLength({width:1080,height:1920})).toBe(1272);expect(dtlFocalLength({width:720,height:1280})).toBe(848);});
  it("derives distance from ball diameter",()=>{expect(dtlDistanceM(21.7,{width:1080,height:1920})).toBeCloseTo(2.5,1);});
  it("builds an automatic profile with live pose",()=>{const c=buildDtlCalibration({origin:{x:540,y:1500},ballDiameterPx:21.7,frame:{width:1080,height:1920},lensHeightCm:150,pose:{pitchDeg:0,rollDeg:0,headingDeg:180,imuStatus:"live"}})!;expect(c.profile).toBe("portrait-9x16-1x");expect(c.origin).toEqual({x:540,y:1500});expect(c.badge).toBe("trusted");});
+ it("provides advisory distance guidance from ball size and lens height",()=>{const frame={width:1080,height:1920};expect(phoneDistanceGuide({ballDiameterPx:18,lensHeightCm:150,frame}).status).toBe("ok");expect(phoneDistanceGuide({ballDiameterPx:18,lensHeightCm:150,frame}).distanceM).toBeCloseTo(3,1);expect(phoneDistanceGuide({ballDiameterPx:12,lensHeightCm:150,frame}).status).toBe("move-closer");expect(phoneDistanceGuide({ballDiameterPx:30,lensHeightCm:150,frame}).status).toBe("move-farther");expect(phoneDistanceGuide({ballDiameterPx:18,lensHeightCm:250,frame}).minDistanceM).toBeCloseTo(3.325,3);expect(phoneDistanceGuide({ballDiameterPx:18,lensHeightCm:100,frame}).minDistanceM).toBe(2.5);expect(phoneDistanceGuide({ballDiameterPx:0,lensHeightCm:150,frame}).status).toBe("no-ball");expect(phoneDistanceGuide({ballDiameterPx:NaN,lensHeightCm:150,frame}).status).toBe("no-ball");const range=dtlTargetPxRange({lensHeightCm:150,frame});expect(range.minPx).toBeCloseTo(15.5,1);expect(range.maxPx).toBeCloseTo(21.7,1);});
 });

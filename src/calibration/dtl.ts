@@ -1,6 +1,18 @@
 import type { Calibration, DtlCalibration, DtlPose, DTLCamera, Point } from "../types";
 export const BALL_DIAMETER_M=0.04267;
 export const NOMINAL_DTL_PROFILE={referenceWidth:1080,referenceHeight:1920,focalLength:1272,minDistanceM:2.5,maxDistanceM:3.5,profile:"portrait-9x16-1x" as const};
+type PhoneDistanceInput={ballDiameterPx:number;lensHeightCm:number;frame:{width:number;height:number}};
+type PhoneDistanceResult={status:"no-ball"|"move-closer"|"move-farther"|"ok";distanceM:number|null;minDistanceM:number;maxDistanceM:number;message:string};
+function distanceBounds(lensHeightCm:number){const minDistanceM=Math.max(2.5,1.33*(lensHeightCm/100));return {minDistanceM,maxDistanceM:Math.max(3.5,minDistanceM+0.5)};}
+export function phoneDistanceGuide(input:PhoneDistanceInput):PhoneDistanceResult {
+ const {minDistanceM,maxDistanceM}=distanceBounds(input.lensHeightCm), focal=dtlFocalLength(input.frame);
+ if(!finite(input.ballDiameterPx)||input.ballDiameterPx<=0||focal===null)return {status:"no-ball",distanceM:null,minDistanceM,maxDistanceM,message:"No ball detected. Reposition the ball and retry."};
+ const distanceM=focal*BALL_DIAMETER_M/input.ballDiameterPx;
+ if(distanceM>maxDistanceM)return {status:"move-closer",distanceM,minDistanceM,maxDistanceM,message:`Ball is about ${distanceM.toFixed(1)} m away. Move the phone closer to about ${minDistanceM.toFixed(1)}-${maxDistanceM.toFixed(1)} m behind the ball.`};
+ if(distanceM<minDistanceM)return {status:"move-farther",distanceM,minDistanceM,maxDistanceM,message:`Ball is about ${distanceM.toFixed(1)} m away. Move the phone farther back to at least ${minDistanceM.toFixed(1)} m.`};
+ return {status:"ok",distanceM,minDistanceM,maxDistanceM,message:`Distance looks good (about ${distanceM.toFixed(1)} m).`};
+}
+export function dtlTargetPxRange(input:{lensHeightCm:number;frame:{width:number;height:number}}){const {minDistanceM,maxDistanceM}=distanceBounds(input.lensHeightCm),focal=dtlFocalLength(input.frame)??0;return {minPx:focal*BALL_DIAMETER_M/maxDistanceM,maxPx:focal*BALL_DIAMETER_M/minDistanceM,minDistanceM,maxDistanceM};}
 const finite=(n:number)=>Number.isFinite(n);
 export function dtlFocalLength(frame:{width:number;height:number}){return finite(frame.width)&&finite(frame.height)&&frame.width>0&&frame.height>0?1272*frame.height/1920:null;}
 export function dtlDistanceM(ballDiameterPx:number,frame:{width:number;height:number}){const f=dtlFocalLength(frame);return f!==null&&finite(ballDiameterPx)&&ballDiameterPx>0?f*BALL_DIAMETER_M/ballDiameterPx:null;}
