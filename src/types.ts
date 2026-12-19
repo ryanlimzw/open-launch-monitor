@@ -22,6 +22,16 @@ export type Calibration = Point & {
   ends: Point[];
   roi: number;
   lost: number;
+  dtl?: DtlCalibration;
+};
+export type DtlPose = { pitchDeg:number; rollDeg:number; headingDeg:number|null };
+export type DtlImuStatus = "live"|"assumed"|"denied"|"unsupported"|"pending";
+export type DtlBadge = "trusted"|"check"|"warning";
+export type DtlCalibration = {
+  profile:"portrait-9x16-1x"; lensHeightCm:number; distanceM:number; scalePxPerM:number;
+  ballDiameterPx:number; origin:Point; frame:{width:number;height:number}; targetHeadingDeg:number|null;
+  yawRad:number; pitchRad:number; rollRad:number; imuStatus:"live"|"assumed";
+  refs:{origin:Point;targetEnd:Point}; badge:DtlBadge; badgeReason:string; warnings:string[];
 };
 export const initial: Calibration = {
   x: -1,
