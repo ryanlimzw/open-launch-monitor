@@ -19,7 +19,7 @@ import { useDtlImu } from "./camera/imu";
 import { Overlay } from "./components/Overlay";
 import { Results, History } from "./components/Results";
 import { FlightView } from "./components/FlightView";
-import { ambient, type Shot, type Point, type NormalizedBox } from "./types";
+import { ambient, type Shot, type Point, type NormalizedBox, type DtlPose, type DtlPoseStatus } from "./types";
 import { measure } from "./tracking/measurement";
 import { applyLivePose } from "./calibration/dtl";
 import { flight } from "./physics/flight";
@@ -30,7 +30,9 @@ export default function App() {
     { stage, c, cal, s, demo } = m,
     [w, h] = m.size;
   const imu=useDtlImu(preferences.values.cameraMode === "dtl" && stage !== "welcome");
-  useEffect(()=>{if(preferences.values.cameraMode==="dtl")m.setDtlPose({...imu.pose,imuStatus:imu.status==="live"?"live":"assumed"});},[preferences.values.cameraMode,imu.pose.pitchDeg,imu.pose.rollDeg,imu.pose.headingDeg,imu.status]);
+  const [manualTilt, setManualTilt] = useState({ pitchDeg: 0, rollDeg: 0, active: false });
+  const dtlPose: DtlPose & { imuStatus: DtlPoseStatus } = imu.status === "live" ? { ...imu.pose, imuStatus: "live" } : manualTilt.active ? { pitchDeg: manualTilt.pitchDeg, rollDeg: manualTilt.rollDeg, headingDeg: imu.pose.headingDeg, imuStatus: "manual" } : { ...imu.pose, imuStatus: "assumed" };
+  useEffect(()=>{if(preferences.values.cameraMode==="dtl")m.setDtlPose(dtlPose);},[preferences.values.cameraMode,imu.pose.pitchDeg,imu.pose.rollDeg,imu.pose.headingDeg,imu.status,manualTilt.pitchDeg,manualTilt.rollDeg,manualTilt.active]);
   const [favorite, feature] = useState("Launch angle"),
     [player, selectPlayer] = useState("Owner"),
     [skip, hide] = useState(false),
@@ -126,7 +128,7 @@ export default function App() {
       status: s,
       original: s.track,
       ...a,
-      warnings: [...a.warnings, ...(c.dtl ? applyLivePose(c.dtl, {...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"}).warnings : [])],
+      warnings: [...a.warnings, ...(c.dtl ? applyLivePose(c.dtl, dtlPose).warnings : [])],
       flight: a.launch ? flight(a.launch, env) : null,
       spin: null,
       adjust: 0,
@@ -141,7 +143,7 @@ export default function App() {
     review({
       ...updated,
       ...a,
-      warnings: [...a.warnings, ...(updated.c.dtl ? applyLivePose(updated.c.dtl, {...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"}).warnings : [])],
+      warnings: [...a.warnings, ...(updated.c.dtl ? applyLivePose(updated.c.dtl, dtlPose).warnings : [])],
       flight: a.launch ? flight(a.launch, env, updated.adjust) : null,
     });
   }
@@ -398,11 +400,11 @@ export default function App() {
                     onPoint: point,
                     replay: m.continuous ? 0 : replay,
                     adjust: shot?.adjust ?? 0,
-                    dtlPose: {...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"},
+                    dtlPose,
                   }}
                 />
               )}
-              <Guidance m={m} scanning={scanning} preferences={preferences.values} onSettings={openSettings} dtlPose={{...imu.pose, imuStatus: imu.status === "live" ? "live" : "assumed"}} />
+              <Guidance m={m} scanning={scanning} preferences={preferences.values} onSettings={openSettings} dtlPose={dtlPose} />
               {c.quick&&!scanning&&(stage==="ready"||stage==="armed"||(stage==="result"&&m.continuous))&&<SearchRegion key={regionEditing?"draw":"view"} box={c.searchBox} editing={regionEditing} ready={stage==="armed"&&s.present&&!s.ballMoving} onCommit={applySearchBox} />}
 
             </div>
@@ -630,7 +632,7 @@ export default function App() {
                       ))}
                     </datalist>
                     {preferences.values.cameraMode === "dtl" && ["calibrate","ready","armed","tracking","result"].includes(stage)
-                      ? <DtlSetup m={m} prefs={preferences} imu={imu} />
+                      ? <DtlSetup m={m} prefs={preferences} imu={imu} pose={dtlPose} manualTilt={manualTilt} onManualTiltChange={setManualTilt} />
                       : !(c.quick && c.x < 0) && <Controls {...{ m, marker, mark }} />}
                     {(["ready", "armed", "tracking"].includes(stage) || (stage === "result" && m.continuous)) &&
                       !last && <Dashboard metric={metric} />}

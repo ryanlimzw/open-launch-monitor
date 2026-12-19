@@ -4,7 +4,7 @@ import { imagePoint } from "../rendering/coordinates";
 import { rad, scale, dist } from "../calibration/projection";
 import { smooth } from "../tracking/graph";
 import { applyLivePose, dtlOverlayColor } from "../calibration/dtl";
-import type { DtlPose } from "../types";
+import type { DtlPose, DtlPoseStatus } from "../types";
 export function Overlay({
   w,
   h,
@@ -26,7 +26,7 @@ export function Overlay({
   onPoint: (p: Point, index: number) => void;
   replay: number;
   adjust: number;
-  dtlPose?: DtlPose & { imuStatus: "live" | "assumed" };
+  dtlPose?: DtlPose & { imuStatus: DtlPoseStatus };
 }) {
   const ref = useRef<HTMLCanvasElement>(null),
     drag = useRef(-2);

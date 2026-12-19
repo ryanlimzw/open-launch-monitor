@@ -16,7 +16,7 @@ import { processRecordedFrames } from "./recordedFrames";
 import { synthetic } from "../vision/synthetic";
 import { get, set } from "../storage/database";
 import { buildDtlCalibration } from "../calibration/dtl";
-import type { DtlPose } from "../types";
+import type { DtlPose, DtlPoseStatus } from "../types";
 
 /** Route recorded input through the same consumer used by live capture. */
 export function processRecordedInput(
@@ -68,7 +68,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     recorded = useRef<(frames: Iterable<Frame>) => number>(() => 0),
     current = useRef({ stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending });
   current.current = { stage, c, scene, size, continuous, waiting, paused, preferences, mount, armPending };
-  const dtlPose=useRef<DtlPose&{imuStatus:"live"|"assumed"}>({pitchDeg:0,rollDeg:0,headingDeg:null,imuStatus:"assumed"});
+  const dtlPose=useRef<DtlPose&{imuStatus:DtlPoseStatus}>({pitchDeg:0,rollDeg:0,headingDeg:null,imuStatus:"assumed"});
   function post(msg: Message) {
     if (msg.kind !== "frame") cycle.current.advance();
     worker.current?.postMessage(
@@ -446,7 +446,7 @@ export function useMonitor(preferences:MonitorPreferences=DEFAULT_PREFERENCES,mo
     current.current.armPending=true;current.current.waiting=false;setArmPending(true);
     post({ kind: "arm", c: current.current.c });
   }
-  function setDtlPose(pose:DtlPose&{imuStatus:"live"|"assumed"}) { dtlPose.current=pose; }
+  function setDtlPose(pose:DtlPose&{imuStatus:DtlPoseStatus}) { dtlPose.current=pose; }
   function warnAll(list:string[]) { setWarnings(list);warn(list[0]??""); }
   function pause() {
     current.current.paused=true;setPaused(true);

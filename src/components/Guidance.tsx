@@ -4,9 +4,9 @@ import { radius } from "../vision/address";
 import type { Monitor } from "./Controls";
 import { CueGate, playCue, soundReady, unlockSound } from "../audio/cues";
 import { applyLivePose, dtlBadgeLabel } from "../calibration/dtl";
-import type { DtlPose } from "../types";
+import type { DtlPose, DtlPoseStatus } from "../types";
 export { unlockSound } from "../audio/cues";
-export function Guidance({ m, scanning, preferences, onSettings, dtlPose }: { m: Monitor; scanning: boolean; preferences:MonitorPreferences; onSettings:()=>void; dtlPose?: DtlPose & { imuStatus: "live" | "assumed" } }) {
+export function Guidance({ m, scanning, preferences, onSettings, dtlPose }: { m: Monitor; scanning: boolean; preferences:MonitorPreferences; onSettings:()=>void; dtlPose?: DtlPose & { imuStatus: DtlPoseStatus } }) {
   const {
     stage,
     s,
